@@ -1,0 +1,10 @@
+[Unit]
+Description=Run SARH activation email outbox worker every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+Unit=sarh-activation-email.service
+
+[Install]
+WantedBy=timers.target

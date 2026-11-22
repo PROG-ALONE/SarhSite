@@ -1,0 +1,25 @@
+[functions.create-store-checkout]
+verify_jwt = true
+
+[functions.store-account]
+verify_jwt = true
+
+[functions.store-activation-email]
+verify_jwt = true
+
+[functions.wayl-webhook]
+verify_jwt = false
+
+[auth.email]
+enabled = true
+enable_confirmations = true
+max_frequency = "1s"
+otp_length = 6
+
+[auth.email.template.confirmation]
+subject = "رمز الدخول إلى حساب صَرح"
+content_path = "./supabase/templates/auth-otp.html"
+
+[auth.email.template.magic_link]
+subject = "رمز الدخول إلى حساب صَرح"
+content_path = "./supabase/templates/auth-otp.html"

@@ -1,0 +1,369 @@
+(function () {
+  "use strict";
+
+  if (window.SarhStore) return;
+
+  const LEGACY_SESSION_KEY = "sarh-auth-session";
+  const CLIENT_KEY = "SARH_SUPABASE_CLIENT";
+  const config = window.SARH_CONFIG || {};
+  let pendingAuth = null;
+
+  try {
+    window.localStorage.removeItem(LEGACY_SESSION_KEY);
+  } catch {
+    throw new Error("تعذّر إزالة جلسة الدخول القديمة؛ أعد تحميل الصفحة أو سجّل الدخول مجدداً.");
+  }
+
+  function isConfigured() {
+    if (typeof config.supabaseUrl !== "string" || typeof config.supabaseAnonKey !== "string") {
+      return false;
+    }
+    try {
+      const url = new URL(config.supabaseUrl);
+      const isSupabaseHost = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url.origin);
+      const isLocalHost = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url.origin);
+      return (isSupabaseHost || isLocalHost) && config.supabaseAnonKey.trim().length > 20;
+    } catch {
+      return false;
+    }
+  }
+
+  function createClient() {
+    if (!window.supabase?.createClient) {
+      throw new Error("تعذّر تحميل مكتبة Supabase Auth SDK الرسمية.");
+    }
+    return window.supabase.createClient(
+      config.supabaseUrl.replace(/\/+$/, ""),
+      config.supabaseAnonKey,
+      {
+        auth: {
+          autoRefreshToken: true,
+          persistSession: true,
+          detectSessionInUrl: false,
+          storage: window.localStorage,
+        },
+      },
+    );
+  }
+
+  const supabase = isConfigured()
+    ? (window[CLIENT_KEY] || (window[CLIENT_KEY] = createClient()))
+    : null;
+
+  function client() {
+    if (!supabase) throw new Error("ربط Supabase غير مهيّأ بعد؛ لم تُرسل أي بيانات.");
+    return supabase;
+  }
+
+  async function requestOtp(identity, username, method = "") {
+    const value = String(identity || "").trim();
+    const name = String(username || "").trim();
+    if (name && (name.length < 2 || name.length > 60)) {
+      throw new Error("الاسم اختياري، أو اكتب حرفين إلى 60 حرفاً.");
+    }
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    const isPhone = /^\+[1-9]\d{7,14}$/.test(value);
+    if (method === "email" && !isEmail) throw new Error("أدخل بريداً إلكترونياً صحيحاً.");
+    if (method === "phone" && !isPhone) throw new Error("أدخل رقماً دولياً بصيغة +964…");
+    if (!["email", "phone"].includes(method) && !isEmail && !isPhone) {
+      throw new Error("أدخل بريداً صحيحاً أو رقماً دولياً بصيغة +964…");
+    }
+
+    const { error } = await client().auth.signInWithOtp({
+      [isEmail ? "email" : "phone"]: value,
+      options: {
+        shouldCreateUser: true,
+        data: name ? { username: name } : {},
+      },
+    });
+    if (error) throw error;
+    pendingAuth = { isEmail, identity: value, username: name };
+    return { channel: isEmail ? "البريد الإلكتروني" : "الهاتف" };
+  }
+
+  async function saveProfile(user, username) {
+    const { error } = await client()
+      .from("profiles")
+      .upsert({ id: user.id, username }, { onConflict: "id" });
+    if (error) throw error;
+  }
+
+  async function verifyOtp(code) {
+    if (!pendingAuth) throw new Error("اطلب رمز تحقق جديداً أولاً.");
+    const token = String(code || "").trim();
+    if (!/^\d{6,8}$/.test(token)) throw new Error("أدخل رمز التحقق كما وصلك.");
+    const { data, error } = await client().auth.verifyOtp({
+      [pendingAuth.isEmail ? "email" : "phone"]: pendingAuth.identity,
+      token,
+      type: pendingAuth.isEmail ? "email" : "sms",
+    });
+    if (error) throw error;
+    if (!data.user || !data.session) {
+      throw new Error("استجابة الدخول غير مكتملة. أعد طلب رمز تحقق جديد.");
+    }
+
+    const username = pendingAuth.username;
+    pendingAuth = null;
+    try {
+      if (username) await saveProfile(data.user, username);
+    } catch (error) {
+      const { error: signOutError } = await client().auth.signOut();
+      if (signOutError) {
+        throw new Error(`تعذّر حفظ الحساب أو إنهاء الجلسة: ${error.message}; ${signOutError.message}`);
+      }
+      throw new Error(`تعذّر إكمال التسجيل وحفظ اسم المستخدم: ${error.message}`);
+    }
+    return data.user;
+  }
+
+  async function currentUser() {
+    const auth = client().auth;
+    const { data: sessionData, error: sessionError } = await auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) return null;
+
+    const { data: userData, error: userError } = await auth.getUser();
+    if (userError) throw userError;
+    const { data: profile, error: profileError } = await client()
+      .from("profiles")
+      .select("username")
+      .eq("id", userData.user.id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    return { user: userData.user, profile };
+  }
+
+  async function signOut() {
+    pendingAuth = null;
+    const { error } = await client().auth.signOut();
+    if (error) throw error;
+  }
+
+  async function validateCoupon(code, productSlugs) {
+    const value = String(code || "").trim();
+    if (!value) throw new Error("اكتب كود الخصم أولاً.");
+    if (!Array.isArray(productSlugs) || productSlugs.length === 0) {
+      throw new Error("اختر منتجاً واحداً على الأقل قبل التحقق من الخصم.");
+    }
+    return rpc("validate_store_coupon", { p_code: value, p_products: productSlugs });
+  }
+
+  async function rpc(name, payload, requireSignIn = false) {
+    const api = client();
+    if (requireSignIn) {
+      const { data, error } = await api.auth.getSession();
+      if (error) throw error;
+      if (!data.session) throw new Error("سجّل الدخول أولاً.");
+    }
+    const { data, error } = await api.rpc(name, payload);
+    if (error) throw error;
+    return data;
+  }
+
+  async function functionRequest(name, payload = {}) {
+    const api = client();
+    const { data: sessionData, error: sessionError } = await api.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) throw new Error("سجّل الدخول أولاً.");
+    const { data, error } = await api.functions.invoke(name, { body: payload });
+    if (!error) return data;
+    if (error.name === "FunctionsFetchError") {
+      throw new Error("تعذّر الاتصال بخدمة الحساب؛ تحقق من اتصال الشبكة ثم أعد المحاولة.");
+    }
+    if (error.context instanceof Response) {
+      const body = await error.context.clone().text();
+      if (body) {
+        try {
+          const details = JSON.parse(body);
+          throw new Error(details?.error || details?.msg || details?.message || error.message);
+        } catch (parseError) {
+          if (parseError instanceof SyntaxError) throw new Error(body);
+          throw parseError;
+        }
+      }
+    }
+    throw error;
+  }
+
+  function isCheckoutEnabled() {
+    return isConfigured() && config.checkoutEnabled === true;
+  }
+
+  function getProductUrl(slug) {
+    const value = config.productUrls?.[slug];
+    if (typeof value !== "string" || !value.trim()) return "";
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" ? url.href : "";
+    } catch {
+      return "";
+    }
+  }
+
+  async function createCheckout(productSlugs, couponCode, idempotencyKey) {
+    if (!isCheckoutEnabled()) throw new Error("الدفع غير مفعّل حتى اكتمال إعداد Wayl والتحقق منه.");
+    if (!Array.isArray(productSlugs) || productSlugs.length < 1 || productSlugs.length > 5) {
+      throw new Error("اختر من منتج إلى خمسة منتجات.");
+    }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey || "")) {
+      throw new Error("تعذّر بدء جلسة الدفع؛ أعد المحاولة.");
+    }
+    return functionRequest("create-store-checkout", {
+      products: productSlugs,
+      couponCode: String(couponCode || "").trim(),
+      idempotencyKey,
+    });
+  }
+
+  async function getMyAccount() {
+    return functionRequest("store-account");
+  }
+
+  async function resendActivationEmail(entitlementId) {
+    return functionRequest("store-activation-email", {
+      action: "resend",
+      entitlement_id: entitlementId,
+    });
+  }
+
+  async function getActivationEmailStatuses() {
+    return rpc("get_store_activation_email_statuses", {}, true);
+  }
+
+  async function activateProduct(code, productSlug) {
+    const value = String(code || "").trim().toUpperCase();
+    if (!value) throw new Error("أدخل كود التفعيل.");
+    const result = await rpc("redeem_store_activation_code", {
+      p_code: value,
+      p_product_slug: productSlug,
+    }, true);
+    if (!result || result.valid !== true) {
+      throw new Error(result?.message || "تعذّر التحقق من كود التفعيل.");
+    }
+    return result;
+  }
+
+  async function submitRefundRequest(orderId, reason) {
+    return rpc("submit_store_refund_request", {
+      p_order_id: orderId,
+      p_reason: String(reason || "").trim(),
+    }, true);
+  }
+
+  async function getPublicProductStats(productSlug = null) {
+    if (!isConfigured()) return [];
+    return rpc("get_public_store_product_stats", { p_product_slug: productSlug });
+  }
+
+  async function recordStoreVisit() {
+    if (!isConfigured()) return { recorded: false };
+    const { data, error } = await client().auth.getSession();
+    if (error) throw error;
+    if (!data.session) return { recorded: false };
+    let visitKey = sessionStorage.getItem("sarh-store-visit-key");
+    if (!visitKey) {
+      visitKey = crypto.randomUUID();
+      sessionStorage.setItem("sarh-store-visit-key", visitKey);
+    }
+    return rpc("record_store_visit", { p_visit_key: visitKey }, true);
+  }
+
+  async function recordProductView(productSlug) {
+    if (!isConfigured()) return { recorded: false };
+    const { data, error } = await client().auth.getSession();
+    if (error) throw error;
+    if (!data.session) return { recorded: false };
+    return rpc("record_store_product_view", { p_product_slug: productSlug }, true);
+  }
+
+  async function recordProductInteraction(productSlug, eventType, eventKey = "") {
+    if (!isConfigured()) return { recorded: false };
+    const { data, error } = await client().auth.getSession();
+    if (error) throw error;
+    if (!data.session) return { recorded: false };
+    return rpc("record_store_product_interaction", {
+      p_product_slug: productSlug,
+      p_event_type: eventType,
+      p_event_key: String(eventKey).slice(0, 80),
+    }, true);
+  }
+
+  async function getApprovedReviews(productSlug) {
+    if (!isConfigured()) return [];
+    return rpc("get_approved_store_reviews", { p_product_slug: productSlug });
+  }
+
+  async function submitReview(productSlug, rating, comment) {
+    return rpc("submit_store_review", {
+      p_product_slug: productSlug,
+      p_rating: Number(rating),
+      p_comment: String(comment || "").trim(),
+    }, true);
+  }
+
+  async function adminAnalytics() {
+    return rpc("get_store_admin_analytics", {}, true);
+  }
+
+  async function moderateReview(userId, productSlug, status) {
+    return rpc("moderate_store_review", {
+      p_user_id: userId,
+      p_product_slug: productSlug,
+      p_status: status,
+    }, true);
+  }
+
+  async function getRefundRequests() {
+    return rpc("get_store_refund_requests", {}, true);
+  }
+
+  async function reviewRefundRequest(requestId, decision, note = "") {
+    return rpc("review_store_refund_request", {
+      p_request_id: requestId,
+      p_decision: decision,
+      p_note: String(note || "").trim(),
+    }, true);
+  }
+
+  async function completeRefundRequest(requestId, amount, reference) {
+    return rpc("complete_store_refund_request", {
+      p_request_id: requestId,
+      p_actual_amount_iqd: Number(amount),
+      p_manual_reference: String(reference || "").trim(),
+    }, true);
+  }
+
+  function onAuthStateChange(callback) {
+    if (typeof callback !== "function") throw new TypeError("يوفر onAuthStateChange دالة استماع مطلوبة.");
+    return client().auth.onAuthStateChange(callback).data.subscription;
+  }
+
+  window.SarhStore = Object.freeze({
+    isConfigured,
+    isCheckoutEnabled,
+    getProductUrl,
+    requestOtp,
+    verifyOtp,
+    currentUser,
+    signOut,
+    onAuthStateChange,
+    validateCoupon,
+    createCheckout,
+    getMyAccount,
+    resendActivationEmail,
+    getActivationEmailStatuses,
+    activateProduct,
+    submitRefundRequest,
+    getPublicProductStats,
+    recordStoreVisit,
+    recordProductView,
+    recordProductInteraction,
+    getApprovedReviews,
+    submitReview,
+    adminAnalytics,
+    moderateReview,
+    getRefundRequests,
+    reviewRefundRequest,
+    completeRefundRequest,
+  });
+})();

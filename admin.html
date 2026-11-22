@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1a33">
+  <title>لوحة إدارة متجر صَرح</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{font-family:"IBM Plex Sans Arabic","Segoe UI",sans-serif;color:#14203a;background:#f4f6fb;--navy:#1d2f55;--dark:#0f1a33;--gold:#c9a24b;--line:#dce2ed}
+    *{box-sizing:border-box}
+    body{margin:0;padding:20px;line-height:1.7}
+    main{width:min(100%,1080px);margin-inline:auto}
+    header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px;padding:20px;border-radius:18px;background:linear-gradient(135deg,var(--navy),var(--dark));color:white}
+    header h1{margin:0;font-size:clamp(22px,4vw,32px)}
+    header p{margin:3px 0 0;color:#e0bd6a}
+    a{color:inherit}
+    .panel{padding:18px;border:1px solid var(--line);border-radius:16px;background:white}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-block:16px}
+    .stat{display:grid;gap:5px;padding:15px;border:1px solid var(--line);border-radius:14px;background:white}
+    .stat span{color:#5b6376;font-size:13px}
+    .stat strong{color:var(--navy);font-size:25px;font-variant-numeric:tabular-nums}
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;min-width:650px}
+    th,td{padding:10px;border-bottom:1px solid var(--line);text-align:start}
+    th{color:#5b6376;font-size:13px}
+    .reviews{display:grid;gap:10px;margin-top:12px}
+    .review{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+    .review header{margin:0;padding:0;background:none;color:var(--navy)}
+    .review p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+    .refunds{display:grid;gap:10px;margin-top:12px}
+    .refund{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+    .refund p{margin:0;overflow-wrap:anywhere}
+    .refund form{display:grid;gap:8px}
+    .refund input,.refund textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    button{padding:8px 13px;border:1px solid var(--navy);border-radius:9px;background:var(--navy);color:white;font:inherit;font-weight:700;cursor:pointer}
+    button.secondary{background:white;color:var(--navy)}
+    button:disabled{opacity:.6;cursor:wait}
+    [hidden]{display:none!important}
+    #status{min-height:1.5em;color:#5b6376}
+    #status[data-state=error]{color:#b42318}
+    @media(max-width:520px){body{padding:12px}.panel{padding:13px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><h1>لوحة متجر صَرح</h1><p>الإحصاءات والطلبات والتقييمات والاسترجاعات</p></div>
+      <a href="index.html">العودة إلى المتجر</a>
+    </header>
+    <p id="status" role="status" aria-live="polite">جارٍ التحقق من الحساب…</p>
+    <section class="panel" id="dashboard" hidden>
+      <h2>ملخص المتجر</h2>
+      <div class="stats" id="stats"></div>
+      <h2>حسب المنتج</h2>
+      <div class="table-wrap"><table><thead><tr><th>المنتج</th><th>الفتحات الفريدة</th><th>التفاعلات</th><th>التقييم</th><th>عدد التقييمات</th></tr></thead><tbody id="products"></tbody></table></div>
+      <h2>تقييمات بانتظار المراجعة</h2>
+      <div class="reviews" id="pendingReviews"></div>
+      <h2>طلبات الاسترجاع</h2>
+      <p>الطلبات المعتمدة تُنفّذ يدوياً في لوحة تاجر Wayl. لا تسجل الاكتمال قبل التحقق الفعلي من العملية.</p>
+      <div class="refunds" id="refundRequests"></div>
+      <h2>تسليم أكواد التفعيل بالبريد</h2>
+      <div class="refunds" id="activationEmails"></div>
+    </section>
+    <a id="loginLink" href="index.html#account" hidden>سجّل الدخول إلى حساب المتجر أولاً</a>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
+  <script src="supabase-config.js"></script>
+  <script src="store-backend.js?v=20261115-4"></script>
+  <script src="admin-dashboard.js?v=20261115-5"></script>
+</body>
+</html>

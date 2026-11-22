@@ -1,0 +1,15 @@
+[Unit]
+Description=SARH activation email outbox worker
+
+[Service]
+Type=oneshot
+User=sarh-worker
+Group=sarh-worker
+EnvironmentFile=/etc/sarh/activation-email-worker.env
+LoadCredential=worker-secret:/etc/sarh/activation-email-worker.secret
+ExecStart=/usr/bin/node /opt/sarh/supabase/scripts/run-activation-email-worker.mjs
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+TimeoutStartSec=120

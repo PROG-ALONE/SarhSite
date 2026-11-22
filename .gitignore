@@ -1,0 +1,16 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+*.local
+.vercel/
+node_modules/
+supabase/.branches/
+supabase/.temp/
+chrome-profile*/
+Darb-Sarh/
+Dhura-Sarh/
+Khizana-Sarh/
+Mihwer-Sarh/
+MySchool/
+MySchool-Sarh/
