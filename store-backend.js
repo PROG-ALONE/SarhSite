@@ -428,6 +428,82 @@
     }, true);
   }
 
+  async function getPlatformProducts() {
+    return rpc("get_platform_products", {}, false);
+  }
+
+  async function getPlatformPageSections(page) {
+    return rpc("get_platform_page_sections", { p_page: String(page || "") }, false);
+  }
+
+  async function listPlatformProducts() {
+    return rpc("sarh_admin_list_products", {}, true);
+  }
+
+  async function savePlatformProduct(payload) {
+    return rpc("sarh_admin_save_product", {
+      p_slug: String(payload?.slug || "").trim(),
+      p_name: String(payload?.name || "").trim(),
+      p_description: String(payload?.description || ""),
+      p_price_iqd: Number(payload?.price_iqd || 0),
+      p_active: payload?.active !== false,
+      p_featured: Boolean(payload?.featured),
+      p_sort_order: Number(payload?.sort_order || 0),
+      p_image_url: payload?.image_url || null,
+    }, true);
+  }
+
+  async function deletePlatformProduct(slug) {
+    return rpc("sarh_admin_delete_product", { p_slug: String(slug || "").trim() }, true);
+  }
+
+  async function listPlatformSections(page) {
+    return rpc("sarh_admin_list_sections", { p_page: page == null ? null : String(page) }, true);
+  }
+
+  async function savePlatformSection(payload) {
+    return rpc("sarh_admin_save_section", {
+      p_page: String(payload?.page_slug || payload?.page || "").trim(),
+      p_key: String(payload?.section_key || payload?.key || "").trim(),
+      p_title: String(payload?.title || ""),
+      p_body: String(payload?.body || ""),
+      p_sort_order: Number(payload?.sort_order || 0),
+      p_visible: payload?.visible !== false,
+    }, true);
+  }
+
+  async function deletePlatformSection(id) {
+    return rpc("sarh_admin_delete_section", { p_id: id }, true);
+  }
+
+  async function listPlatformUsers() {
+    return rpc("sarh_admin_list_users", {}, true);
+  }
+
+  async function assignPlatformRole(userId, role) {
+    return rpc("sarh_admin_assign_role", { p_user_id: userId, p_role_slug: String(role || "").trim() }, true);
+  }
+
+  async function revokePlatformRole(userId, role) {
+    return rpc("sarh_admin_revoke_role", { p_user_id: userId, p_role_slug: String(role || "").trim() }, true);
+  }
+
+  async function getPlatformSettings() {
+    return rpc("sarh_admin_get_settings", {}, true);
+  }
+
+  async function savePlatformSetting(key, value) {
+    return rpc("sarh_admin_save_setting", { p_key: String(key || "").trim(), p_value: value }, true);
+  }
+
+  async function savePlatformSettings(settings) {
+    return rpc("sarh_admin_save_settings", { p_settings: settings }, true);
+  }
+
+  async function listPlatformAudit(limit) {
+    return rpc("sarh_admin_list_audit", { p_limit: Number(limit || 100) }, true);
+  }
+
   function onAuthStateChange(callback) {
     if (typeof callback !== "function") throw new TypeError("يوفر onAuthStateChange دالة استماع مطلوبة.");
     return client().auth.onAuthStateChange(callback).data.subscription;
@@ -464,5 +540,20 @@
     getRefundRequests,
     reviewRefundRequest,
     completeRefundRequest,
+    getPlatformProducts,
+    getPlatformPageSections,
+    listPlatformProducts,
+    savePlatformProduct,
+    deletePlatformProduct,
+    listPlatformSections,
+    savePlatformSection,
+    deletePlatformSection,
+    listPlatformUsers,
+    assignPlatformRole,
+    revokePlatformRole,
+    getPlatformSettings,
+    savePlatformSetting,
+    savePlatformSettings,
+    listPlatformAudit,
   });
 })();

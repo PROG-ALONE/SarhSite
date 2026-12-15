@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1a33">
+  <title>لوحة إدارة منصة صَرح</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{font-family:"IBM Plex Sans Arabic","Segoe UI",sans-serif;color:#14203a;background:#f4f6fb;--navy:#1d2f55;--dark:#0f1a33;--gold:#c9a24b;--line:#dce2ed}
+    *{box-sizing:border-box}
+    body{margin:0;padding:20px;line-height:1.7}
+    main{width:min(100%,1180px);margin-inline:auto}
+    header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px;padding:20px;border-radius:18px;background:linear-gradient(135deg,var(--navy),var(--dark));color:white}
+    header h1{margin:0;font-size:clamp(22px,4vw,32px)}
+    header p{margin:3px 0 0;color:#e0bd6a}
+    a{color:inherit}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    .tab{padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--navy);font:inherit;font-weight:700;cursor:pointer}
+    .tab.active{background:var(--navy);color:white}
+    .panel{padding:18px;border:1px solid var(--line);border-radius:16px;background:white;margin-bottom:16px}
+    .panel[hidden]{display:none}
+    .row{display:grid;gap:10px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+    label{display:grid;gap:5px;font-size:13px;font-weight:700;color:#5b6376}
+    input,textarea,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;color:#14203a;background:#fff}
+    textarea{min-height:90px}
+    button{padding:8px 13px;border:1px solid var(--navy);border-radius:9px;background:var(--navy);color:white;font:inherit;font-weight:700;cursor:pointer}
+    button.secondary{background:white;color:var(--navy)}
+    button:disabled{opacity:.6;cursor:wait}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid var(--line);text-align:start;font-size:14px}
+    .actions{display:flex;gap:6px;flex-wrap:wrap}
+    [hidden]{display:none!important}
+    #status{min-height:1.5em;color:#5b6376}
+    #status[data-state=error]{color:#b42318}
+    .list{display:grid;gap:10px}
+    .card{padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+    .card strong{color:var(--navy)}
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><h1>لوحة إدارة منصة صَرح</h1><p>المنتجات، أقسام الصفحات، المستخدمون والأدوار، الإعدادات، سجل التدقيق</p></div>
+      <a href="admin.html">لوحة المتجر</a>
+    </header>
+    <p id="status" role="status" aria-live="polite">جارٍ التحقق من الحساب…</p>
+    <div class="tabs">
+      <button class="tab active" data-tab="products">المنتجات</button>
+      <button class="tab" data-tab="sections">أقسام الصفحات</button>
+      <button class="tab" data-tab="users">المستخدمون والأدوار</button>
+      <button class="tab" data-tab="settings">الإعدادات</button>
+      <button class="tab" data-tab="audit">سجل التدقيق</button>
+    </div>
+
+    <section class="panel" id="tab-products">
+      <h2>المنتجات</h2>
+      <form id="productForm" class="row">
+        <div class="grid">
+          <label>معرّف المنتج<input id="pSlug" required pattern="[a-z][a-z0-9_-]{1,31}"></label>
+          <label>الاسم<input id="pName" required></label>
+          <label>السعر (د.ع)<input id="pPrice" type="number" min="0" value="0"></label>
+          <label>الترتيب<input id="pSort" type="number" value="0"></label>
+          <label>رابط الصورة<input id="pImage"></label>
+        </div>
+        <label>الوصف<textarea id="pDesc"></textarea></label>
+        <div class="actions">
+          <label style="display:flex;align-items:center;gap:6px"><input id="pActive" type="checkbox" checked> مفعّل</label>
+          <label style="display:flex;align-items:center;gap:6px"><input id="pFeatured" type="checkbox"> مميّز</label>
+          <button type="submit" id="pSave">حفظ المنتج</button>
+          <button type="button" class="secondary" id="pReset">جديد</button>
+        </div>
+      </form>
+      <div id="productList" class="list"></div>
+    </section>
+
+    <section class="panel" id="tab-sections" hidden>
+      <h2>أقسام الصفحات</h2>
+      <form id="sectionForm" class="row">
+        <div class="grid">
+          <label>الصفحة<input id="sPage" required placeholder="index"></label>
+          <label>مفتاح القسم<input id="sKey" required placeholder="hero"></label>
+          <label>الترتيب<input id="sSort" type="number" value="0"></label>
+        </div>
+        <label>العنوان<input id="sTitle"></label>
+        <label>المحتوى<textarea id="sBody"></textarea></label>
+        <div class="actions">
+          <label style="display:flex;align-items:center;gap:6px"><input id="sVisible" type="checkbox" checked> ظاهر</label>
+          <button type="submit" id="sSave">حفظ القسم</button>
+          <button type="button" class="secondary" id="sReset">جديد</button>
+        </div>
+      </form>
+      <div id="sectionList" class="list"></div>
+    </section>
+
+    <section class="panel" id="tab-users" hidden>
+      <h2>المستخدمون والأدوار</h2>
+      <div id="userList" class="list"></div>
+    </section>
+
+    <section class="panel" id="tab-settings" hidden>
+      <h2>الإعدادات</h2>
+      <form id="settingForm" class="row">
+        <div class="grid">
+          <label>المفتاح<input id="stKey" required placeholder="site.title"></label>
+        </div>
+        <label>القيمة (JSON)<textarea id="stValue" required>{}</textarea></label>
+        <div class="actions">
+          <button type="submit" id="stSave">حفظ الإعداد</button>
+        </div>
+      </form>
+      <div id="settingsList" class="list"></div>
+    </section>
+
+    <section class="panel" id="tab-audit" hidden>
+      <h2>سجل التدقيق</h2>
+      <div id="auditList" class="list"></div>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
+  <script src="supabase-config.js"></script>
+  <script src="store-backend.js?v=20261215-1"></script>
+  <script src="platform-admin.js?v=20261215-1"></script>
+</body>
+</html>
