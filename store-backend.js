@@ -7,6 +7,13 @@
   const CLIENT_KEY = "SARH_SUPABASE_CLIENT";
   const config = window.SARH_CONFIG || {};
   let pendingAuth = null;
+  let authOperationInProgress = false;
+  let latestSession = null;
+  let sessionVersion = 0;
+  const invalidRefreshCodes = new Set([
+    "refresh_token_not_found", "refresh_token_already_used", "session_expired",
+    "session_not_found", "user_not_found",
+  ]);
 
   try {
     window.localStorage.removeItem(LEGACY_SESSION_KEY);
@@ -32,10 +39,31 @@
     if (!window.supabase?.createClient) {
       throw new Error("تعذّر تحميل مكتبة Supabase Auth SDK الرسمية.");
     }
+    const tokenUrl = new URL(`${config.supabaseUrl.replace(/\/+$/, "")}/auth/v1/token`);
+    const fetchImpl = window.fetch ? window.fetch.bind(window) : globalThis.fetch.bind(globalThis);
+    async function guardedFetch(input, init) {
+      const response = await fetchImpl(input, init);
+      if (![400, 401, 403].includes(response.status)) return response;
+      const address = typeof input === "string" ? input : input?.url || String(input);
+      const url = new URL(address, tokenUrl);
+      if (url.origin !== tokenUrl.origin || url.pathname !== tokenUrl.pathname ||
+          url.searchParams.get("grant_type") !== "refresh_token" ||
+          String(init?.method || input?.method || "GET").toUpperCase() !== "POST") return response;
+      try {
+        const attempted = JSON.parse(init?.body).refresh_token;
+        const body = await response.clone().json();
+        const code = body?.error_code || body?.code;
+        if (typeof attempted === "string" && invalidRefreshCodes.has(code)) invalidateRefresh(attempted);
+      } catch {
+        console.error("تعذر فحص استجابة تجديد جلسة صَرح.");
+      }
+      return response;
+    }
     return window.supabase.createClient(
       config.supabaseUrl.replace(/\/+$/, ""),
       config.supabaseAnonKey,
       {
+        global: { fetch: guardedFetch },
         auth: {
           autoRefreshToken: true,
           persistSession: true,
@@ -50,12 +78,58 @@
     ? (window[CLIENT_KEY] || (window[CLIENT_KEY] = createClient()))
     : null;
 
+  if (supabase) {
+    supabase.auth.onAuthStateChange((_event, session) => {
+      latestSession = session;
+      sessionVersion++;
+    });
+  }
+
   function client() {
     if (!supabase) throw new Error("ربط Supabase غير مهيّأ بعد؛ لم تُرسل أي بيانات.");
     return supabase;
   }
 
+  function invalidateRefresh(attempted) {
+    if (latestSession?.refresh_token !== attempted) return;
+    const version = sessionVersion;
+    window.setTimeout(() => {
+      (async () => {
+        if (sessionVersion !== version || latestSession?.refresh_token !== attempted) return;
+        const { data, error } = await client().auth.getSession();
+        if (sessionVersion !== version || latestSession?.refresh_token !== attempted) return;
+        if (!error && data.session?.refresh_token !== attempted) return;
+        window.dispatchEvent(new Event("sarh:session-expired"));
+        const { error: signOutError } = await client().auth.signOut({ scope: "local" });
+        if (signOutError) {
+          console.error("تعذر إنهاء جلسة صَرح محلياً.");
+          window.dispatchEvent(new Event("sarh:session-cleanup-failed"));
+        }
+      })().catch(() => {
+        console.error("تعذر التحقق من جلسة صَرح بعد فشل التجديد.");
+        if (sessionVersion === version && latestSession?.refresh_token === attempted) {
+          window.dispatchEvent(new Event("sarh:session-cleanup-failed"));
+        }
+      });
+    }, 0);
+  }
+
+  async function withAuthOperation(operation) {
+    if (authOperationInProgress) throw new Error("انتظر حتى تكتمل عملية الدخول الحالية.");
+    authOperationInProgress = true;
+    try {
+      return await operation();
+    } finally {
+      authOperationInProgress = false;
+    }
+  }
+
   async function requestOtp(identity, username, method = "") {
+    return withAuthOperation(() => requestOtpUnlocked(identity, username, method));
+  }
+
+  async function requestOtpUnlocked(identity, username, method) {
+    pendingAuth = null;
     const value = String(identity || "").trim();
     const name = String(username || "").trim();
     if (name && (name.length < 2 || name.length > 60)) {
@@ -89,20 +163,25 @@
   }
 
   async function verifyOtp(code) {
+    return withAuthOperation(() => verifyOtpUnlocked(code));
+  }
+
+  async function verifyOtpUnlocked(code) {
     if (!pendingAuth) throw new Error("اطلب رمز تحقق جديداً أولاً.");
     const token = String(code || "").trim();
     if (!/^\d{6,8}$/.test(token)) throw new Error("أدخل رمز التحقق كما وصلك.");
+    const attempt = pendingAuth;
     const { data, error } = await client().auth.verifyOtp({
-      [pendingAuth.isEmail ? "email" : "phone"]: pendingAuth.identity,
+      [attempt.isEmail ? "email" : "phone"]: attempt.identity,
       token,
-      type: pendingAuth.isEmail ? "email" : "sms",
+      type: attempt.isEmail ? "email" : "sms",
     });
     if (error) throw error;
     if (!data.user || !data.session) {
       throw new Error("استجابة الدخول غير مكتملة. أعد طلب رمز تحقق جديد.");
     }
 
-    const username = pendingAuth.username;
+    const username = attempt.username;
     pendingAuth = null;
     try {
       if (username) await saveProfile(data.user, username);
@@ -134,9 +213,11 @@
   }
 
   async function signOut() {
-    pendingAuth = null;
-    const { error } = await client().auth.signOut();
-    if (error) throw error;
+    return withAuthOperation(async () => {
+      pendingAuth = null;
+      const { error } = await client().auth.signOut();
+      if (error) throw error;
+    });
   }
 
   async function validateCoupon(code, productSlugs) {
@@ -194,7 +275,9 @@
     if (typeof value !== "string" || !value.trim()) return "";
     try {
       const url = new URL(value);
-      return url.protocol === "https:" ? url.href : "";
+      const localPage = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+      const localProduct = url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname);
+      return url.protocol === "https:" || (localPage && localProduct) ? url.href : "";
     } catch {
       return "";
     }
@@ -305,6 +388,18 @@
     return rpc("get_store_admin_analytics", {}, true);
   }
 
+  async function getAdminCoupons() {
+    return rpc("sarh_admin_list_coupons", {}, true);
+  }
+
+  async function saveAdminCoupon(payload) {
+    return rpc("sarh_admin_save_coupon", payload, true);
+  }
+
+  async function getCouponEvents(code = null) {
+    return rpc("sarh_admin_coupon_events", { p_code: code }, true);
+  }
+
   async function moderateReview(userId, productSlug, status) {
     return rpc("moderate_store_review", {
       p_user_id: userId,
@@ -350,6 +445,7 @@
     validateCoupon,
     createCheckout,
     getMyAccount,
+    licenseRequest: (action, payload = {}) => functionRequest("sarh-licensing", { ...payload, action }),
     resendActivationEmail,
     getActivationEmailStatuses,
     activateProduct,
@@ -361,6 +457,9 @@
     getApprovedReviews,
     submitReview,
     adminAnalytics,
+    getAdminCoupons,
+    saveAdminCoupon,
+    getCouponEvents,
     moderateReview,
     getRefundRequests,
     reviewRefundRequest,

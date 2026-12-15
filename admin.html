@@ -33,6 +33,17 @@
     .refund p{margin:0;overflow-wrap:anywhere}
     .refund form{display:grid;gap:8px}
     .refund input,.refund textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit}
+    .coupon-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+    .coupon-form label{display:grid;gap:5px;font-size:13px;font-weight:700;color:#5b6376}
+    .coupon-form input,.coupon-form select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit;color:#14203a;background:#fff}
+    .coupon-form .coupon-products{grid-column:1/-1;display:flex;gap:12px;flex-wrap:wrap;padding:10px;border:1px solid var(--line);border-radius:8px}
+    .coupon-form .coupon-products label{display:flex;align-items:center;gap:6px;font-weight:600}
+    .coupon-form .coupon-products input{width:auto}
+    .coupon-form .coupon-actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+    .coupon-meta{font-size:13px;color:#5b6376}
+    .coupon-state{font-weight:800}
+    .coupon-state[data-active=true]{color:#16834b}
+    .coupon-state[data-active=false]{color:#b42318}
     .actions{display:flex;gap:8px;flex-wrap:wrap}
     button{padding:8px 13px;border:1px solid var(--navy);border-radius:9px;background:var(--navy);color:white;font:inherit;font-weight:700;cursor:pointer}
     button.secondary{background:white;color:var(--navy)}
@@ -62,12 +73,45 @@
       <div class="refunds" id="refundRequests"></div>
       <h2>تسليم أكواد التفعيل بالبريد</h2>
       <div class="refunds" id="activationEmails"></div>
+      <h2>أكواد الخصم</h2>
+      <p>أكواد الخصم تُطبَّق على الطلبات فقط ولا تمنح تراخيص. لا تخلطها بأكواد التفعيل أو منح الهدايا؛ تغيير السلة بعد التحقق يلغي الخصم حتى يُعاد التحقق.</p>
+      <form class="coupon-form" id="couponForm">
+        <label>رمز الخصم<input id="couponCode" dir="ltr" required minlength="3" maxlength="40" pattern="[A-Za-z0-9_-]{3,40}" autocomplete="off" placeholder="EID10"></label>
+        <label>نوع الخصم
+          <select id="couponType">
+            <option value="percent">نسبة مئوية</option>
+            <option value="fixed">مبلغ ثابت (د.ع)</option>
+          </select>
+        </label>
+        <label>القيمة<input id="couponValue" type="number" min="1" step="1" required value="10"></label>
+        <label>الحد الأدنى للسلة (د.ع)<input id="couponMin" type="number" min="0" step="1" value="0"></label>
+        <label>حد الاستخدام الكلي (اختياري)<input id="couponMax" type="number" min="1" step="1" placeholder="بلا حد"></label>
+        <label>بداية الصلاحية (اختياري)<input id="couponFrom" type="datetime-local" step="1"></label>
+        <label>نهاية الصلاحية (اختياري)<input id="couponUntil" type="datetime-local" step="1"></label>
+        <div class="coupon-products" role="group" aria-label="المنتجات التي ينطبق عليها الكود">
+          <label><input type="checkbox" value="khizana" data-coupon-product> خِزانة</label>
+          <label><input type="checkbox" value="dhura" data-coupon-product> ذُرى</label>
+          <label><input type="checkbox" value="darb" data-coupon-product> دَرْب</label>
+          <label><input type="checkbox" value="mihwer" data-coupon-product> مِحوَر</label>
+          <label><input type="checkbox" value="myschool" data-coupon-product> درجاتي</label>
+          <label><input type="checkbox" value="bundle" data-coupon-product> الباقة الكاملة</label>
+        </div>
+        <div class="coupon-actions">
+          <label style="display:flex;align-items:center;gap:6px"><input id="couponActive" type="checkbox" checked> مفعّل</label>
+          <button type="submit" id="couponSaveBtn">حفظ كود الخصم</button>
+          <button type="button" class="secondary" id="couponResetBtn">كود جديد</button>
+        </div>
+      </form>
+      <p class="coupon-meta">ترك كل المنتجات غير محددة يعني أن الكود ينطبق على كل منتجات المتجر. حدد منتجات لتقييده.</p>
+      <div class="refunds" id="couponList"></div>
+      <h3>سجل تغييرات أكواد الخصم</h3>
+      <div class="refunds" id="couponEvents"></div>
     </section>
-    <a id="loginLink" href="index.html#account" hidden>سجّل الدخول إلى حساب المتجر أولاً</a>
+    <a id="loginLink" href="account.html" hidden>سجّل الدخول إلى حساب المتجر أولاً</a>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
   <script src="supabase-config.js"></script>
-  <script src="store-backend.js?v=20261115-4"></script>
-  <script src="admin-dashboard.js?v=20261115-5"></script>
+  <script src="store-backend.js?v=20261205-1"></script>
+  <script src="admin-dashboard.js?v=20261205-1"></script>
 </body>
 </html>

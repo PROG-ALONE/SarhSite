@@ -3,14 +3,9 @@ import { jsonResponse } from "../_shared/http.ts";
 import { env, serviceClient } from "../_shared/supabase.ts";
 import { processOrderActivationEmails } from "../_shared/activation-email.ts";
 import { getWaylLink } from "../_shared/wayl-link.ts";
+import { waylWebhookContractApproved } from "../_shared/wayl-contract.ts";
 
 const BUNDLE_PRODUCTS = ["khizana", "dhura", "darb", "mihwer", "myschool"];
-const encoder = new TextEncoder();
-
-function waylWebhookContractApproved(): boolean {
-  return false;
-}
-
 function bytesToHex(bytes: Uint8Array): string {
   return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
@@ -20,19 +15,19 @@ function hexToBytes(value: string): Uint8Array | null {
   return Uint8Array.from(value.match(/.{2}/g) ?? [], (part) => Number.parseInt(part, 16));
 }
 
-async function signatureIsValid(rawBody: string, provided: string | null, secret: string) {
+async function signatureIsValid(rawBody: ArrayBuffer, provided: string | null, secret: string) {
   if (!provided) return false;
   const signature = provided.trim().replace(/^sha256=/i, "");
   const received = hexToBytes(signature);
   if (!received) return false;
   const key = await crypto.subtle.importKey(
     "raw",
-    encoder.encode(secret),
+    new TextEncoder().encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
   );
-  const expected = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(rawBody)));
+  const expected = new Uint8Array(await crypto.subtle.sign("HMAC", key, rawBody));
   if (expected.length !== received.length) return false;
   let mismatch = 0;
   for (let index = 0; index < expected.length; index += 1) mismatch |= expected[index] ^ received[index];
@@ -44,9 +39,9 @@ Deno.serve(async (request) => {
     return new Response("Method not allowed", { status: 405 });
   }
 
-  let rawBody: string;
+  let rawBody: ArrayBuffer;
   try {
-    rawBody = await request.text();
+    rawBody = await request.arrayBuffer();
   } catch {
     return new Response("Invalid request body", { status: 400 });
   }
@@ -76,7 +71,7 @@ Deno.serve(async (request) => {
 
     let payload: Record<string, unknown>;
     try {
-      payload = JSON.parse(rawBody);
+      payload = JSON.parse(new TextDecoder().decode(rawBody));
     } catch {
       return new Response("Invalid JSON", { status: 400 });
     }

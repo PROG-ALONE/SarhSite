@@ -49,12 +49,24 @@
     .account-dashboard-actions{display:flex;gap:8px;flex-wrap:wrap}
     .account-orders{display:grid;gap:10px}
     .account-orders h2{margin:0;font-size:20px}
+    .gift-policy{display:grid;gap:10px;margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere}
+    .gift-policy-actions{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+    .gift-policy label{display:grid;gap:5px;font-weight:700}
+    .gift-policy-actions label{flex:1 1 9rem}
+    .gift-policy input{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--light);color:var(--text);font:inherit}
     .account-order{display:grid;gap:9px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--light)}
     .account-order-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
     .account-order-head strong{color:var(--ink)}
     .account-order-items,.account-licenses{display:grid;gap:6px;margin:0;padding:0;list-style:none}
     .account-license{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 10px;border-radius:10px;background:var(--white)}
     .account-license code{direction:ltr;unicode-bidi:isolate;color:var(--gold);font-weight:800}
+    .account-license-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0 14px}
+    .account-license-card{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--light)}
+    .account-license-card strong{display:block;font-size:15px}
+    .account-license-card span{font-size:13px;color:var(--muted)}
+    .account-license-card[data-state="activated"]{border-color:#9ccfae;background:#eef8f1}
+    .account-license-card[data-state="ready"]{border-color:#e4cf9a;background:#fff9ec}
+    .account-license-card[data-state="none"] span{color:var(--muted)}
     .account-refund,.account-refund-form{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--white)}
     .account-refund p,.account-refund-form p{margin:0;color:var(--muted);font-size:14px}
     .account-refund-form label{display:grid;gap:5px;font-weight:700}
@@ -102,6 +114,40 @@
             <button class="account-signout" type="button" id="signOutBtn">تسجيل الخروج</button>
           </div>
         </header>
+        <section class="account-orders" id="licenses">
+          <h2>منتجاتي وتراخيصي</h2>
+          <div id="productLicenseSummary" class="account-license-summary" aria-live="polite"></div>
+          <div id="centralLicenses" aria-live="polite"></div>
+          <div class="account-dashboard-actions">
+            <button type="button" class="account-refresh" id="linkMihwarBtn">ربط حساب مِحوَر</button>
+            <a class="account-refresh" id="openMihwarLink" hidden>فتح مِحوَر</a>
+            <button type="button" class="account-refresh" id="requestOwnerBtn">طلب اعتماد ترخيص المالك</button>
+          </div>
+          <p>الربط يتطلب الدخول إلى الحسابين، ولا ينقل بيانات مِحوَر أو يدمجها. تبدأ التجربة عند أول تحقق داخل مِحوَر بعد الربط.</p>
+          <form id="centralRedeemForm" class="account-form">
+            <label for="centralActivationCode">رمز تفعيل أو إهداء مِحوَر</label>
+            <input id="centralActivationCode" autocomplete="off" maxlength="256" dir="ltr" required>
+            <button type="submit" class="account-refresh">استرداد الرمز</button>
+          </form>
+          <h3>سجل التفعيل والترخيص</h3>
+          <div id="centralLicenseEvents"></div>
+          <section id="centralLicenseAdmin" hidden>
+            <h3>إدارة التراخيص — مدير موثوق فقط</h3>
+            <form id="issueGiftForm" class="account-form">
+              <label for="giftMaxUses">الحد الإجمالي لاسترداد هدية مِحوَر (مرة واحدة لكل حساب)</label>
+              <input id="giftMaxUses" type="number" min="1" max="1000" value="1" required>
+              <label for="giftExpiresAt">انتهاء صلاحية الهدية (اختياري، حسب وقت جهازك)</label>
+              <input id="giftExpiresAt" type="datetime-local" step="1">
+              <button type="submit" class="account-refresh">إنشاء رمز عشوائي — يُعرض مرة واحدة</button>
+            </form>
+            <output id="issuedGiftCode" dir="ltr" style="overflow-wrap:anywhere;user-select:all"></output>
+            <div id="centralGiftPolicies"></div>
+            <h4>طلبات اعتماد المالك</h4>
+            <p>اعتماد المالك متوقف حتى تتوفر آلية تحقق مستقلة وآمنة من هوية صاحب الحساب؛ تسجيل الطلب لا يمنح ترخيصاً.</p>
+            <div id="centralOwnerRequests"></div>
+          </section>
+          <p id="centralLicenseStatus" role="status" aria-live="polite"></p>
+        </section>
         <section class="account-orders">
           <h2>مشترياتي وروابط الدفع</h2>
           <div id="accountOrders" aria-live="polite"></div>
@@ -115,7 +161,8 @@
   <script src="theme-mode.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
   <script src="supabase-config.js"></script>
-  <script src="store-backend.js?v=20261115-4"></script>
+  <script src="store-backend.js?v=20261205-1"></script>
+  <script src="account-licensing.js"></script>
   <script src="account.js?v=20261115-4"></script>
 </body>
 </html>

@@ -359,7 +359,10 @@ Deno.test("store-backend rejects unsuccessful and malformed activation responses
     localStorage: { removeItem: () => {} },
     supabase: {
       createClient: () => ({
-        auth: { getSession: () => Promise.resolve({ data: { session: {} }, error: null }) },
+        auth: {
+          getSession: () => Promise.resolve({ data: { session: {} }, error: null }),
+          onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+        },
         rpc: () => Promise.resolve({ data: result, error: null }),
       }),
     },

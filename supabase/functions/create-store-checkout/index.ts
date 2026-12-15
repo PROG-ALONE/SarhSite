@@ -1,6 +1,7 @@
 import { env, serviceClient, authenticatedUser } from "../_shared/supabase.ts";
 import { bearerToken, jsonResponse, optionsResponse } from "../_shared/http.ts";
 import { assertActivationEncryptionConfigured } from "../_shared/activation-code.ts";
+import { checkoutAvailable } from "../_shared/wayl-contract.ts";
 
 const WAYL_BASE_URL = "https://api.thewayl.com";
 const CHECKOUT_HOSTS = new Set(["checkout.thewayl.com"]);
@@ -77,8 +78,8 @@ Deno.serve(async (request) => {
     return jsonResponse(request, { error: "تعذّر بدء جلسة الدفع؛ أعد المحاولة." }, 400);
   }
 
-  if (Deno.env.get("STORE_CHECKOUT_ENABLED") !== "true") {
-    return jsonResponse(request, { error: "الدفع غير مفعّل حتى اكتمال إعداد Wayl والتحقق منه." }, 503);
+  if (!checkoutAvailable(Deno.env.get("STORE_CHECKOUT_ENABLED"))) {
+    return jsonResponse(request, { error: "الدفع غير متاح حتى اعتماد التحقق من Wayl والتفعيل." }, 503);
   }
 
   let user: Awaited<ReturnType<typeof authenticatedUser>>;

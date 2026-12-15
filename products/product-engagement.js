@@ -5,6 +5,7 @@
   if (!gallery || !navigation || !footer) return;
 
   const productSlug = gallery.dataset.realApp;
+  const storeReady = window.SarhStore?.isConfigured() === true;
   const create = (tag, className, text) => {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -120,9 +121,15 @@
   activationLogin.href = "../account.html#login";
   reviewLogin.hidden = true;
   activationLogin.hidden = true;
+  const activationHint = create("p", "engagement-hint");
+  activationHint.append(
+    "هذا حقل رمز تفعيل منتج من صَرح، وليس كود خصم. كود الخصم يُدخل في سلة المتجر قبل الدفع. ",
+    Object.assign(create("a", "", "الفرق بين الرمزين"), { href: "../help.html#codes" }),
+  );
   activationPanel.append(
     create("p", "engagement-intro", "يرتبط رمز التفعيل بالحساب الذي اشترى المنتج. ستظهر وصلة التطبيق هنا بعد إعدادها."),
     activationForm,
+    activationHint,
     activationLogin,
     activationStatus,
     openApp,
@@ -230,35 +237,43 @@
     }
   }
 
-  window.SarhStore?.recordStoreVisit()
-    .catch((error) => console.error("تعذّر تسجيل زيارة المتجر:", error));
-  window.SarhStore?.recordProductView(productSlug)
-    .catch((error) => console.error("تعذّر تسجيل فتح المنتج:", error));
-  window.SarhStore?.currentUser()
-    .then((session) => {
-      if (!session) {
-      reviewLogin.hidden = false;
-      activationLogin.hidden = false;
-      reviewStatus.textContent = "سجّل الدخول واشترِ المنتج لإرسال تقييم.";
-      activationStatus.textContent = "سجّل الدخول بالحساب الذي اشترى المنتج قبل إدخال الكود.";
-      }
-    })
-    .catch((error) => {
-      console.error("تعذّر التحقق من حساب المتجر:", error);
-      reviewLogin.hidden = false;
-      activationLogin.hidden = false;
-      reviewStatus.textContent = "تعذّر التحقق من تسجيل الدخول.";
-    });
+  if (storeReady) {
+    window.SarhStore.recordStoreVisit()
+      .catch((error) => console.error("تعذّر تسجيل زيارة المتجر:", error));
+    window.SarhStore.recordProductView(productSlug)
+      .catch((error) => console.error("تعذّر تسجيل فتح المنتج:", error));
+    window.SarhStore.currentUser()
+      .then((session) => {
+        if (!session) {
+          reviewLogin.hidden = false;
+          activationLogin.hidden = false;
+          reviewStatus.textContent = "سجّل الدخول واشترِ المنتج لإرسال تقييم.";
+          activationStatus.textContent = "سجّل الدخول بالحساب الذي اشترى المنتج قبل إدخال الكود.";
+        }
+      })
+      .catch((error) => {
+        console.error("تعذّر التحقق من حساب المتجر:", error);
+        reviewLogin.hidden = false;
+        activationLogin.hidden = false;
+        reviewStatus.textContent = "تعذّر التحقق من حالة الدخول؛ أعد تحميل الصفحة.";
+      });
+  } else {
+    reviewSubmit.disabled = true;
+    activationSubmit.disabled = true;
+    reviewStatus.textContent = "التقييمات تُفتح بعد تهيئة المتجر.";
+    activationStatus.textContent = "تفعيل الأكواد يُفتح بعد تهيئة المتجر.";
+  }
 
   navigation.addEventListener("click", (event) => {
     const tab = event.target.closest("[data-panel]");
-    if (!tab || !window.SarhStore) return;
+    if (!tab || !storeReady) return;
     const type = tab.dataset.panel === "p-demo" ? "preview_tab" : "details_tab";
     window.SarhStore.recordProductInteraction(productSlug, type, tab.dataset.panel)
       .catch((error) => console.error("تعذّر تسجيل تفاعل تبويب المنتج:", error));
   });
   gallery.addEventListener("real-screen-change", (event) => {
-    window.SarhStore?.recordProductInteraction(productSlug, "preview_tab", event.detail?.label ?? "")
+    if (!storeReady) return;
+    window.SarhStore.recordProductInteraction(productSlug, "preview_tab", event.detail?.label ?? "")
       .catch((error) => console.error("تعذّر تسجيل تفاعل لقطة المنتج:", error));
   });
   document.querySelectorAll("#p-faq details").forEach((item, index) => {
@@ -272,6 +287,10 @@
 
   reviewForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (!storeReady) {
+      reviewStatus.textContent = "التقييمات تُفتح بعد تهيئة المتجر.";
+      return;
+    }
     reviewSubmit.disabled = true;
     reviewStatus.textContent = "جارٍ إرسال التقييم للمراجعة…";
     try {
@@ -287,6 +306,10 @@
 
   activationForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (!storeReady) {
+      activationStatus.textContent = "تفعيل الأكواد يُفتح بعد تهيئة المتجر.";
+      return;
+    }
     activationSubmit.disabled = true;
     activationStatus.textContent = "جارٍ التحقق من الكود والحساب…";
     openApp.hidden = true;

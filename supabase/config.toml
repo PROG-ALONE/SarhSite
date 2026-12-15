@@ -10,6 +10,11 @@ verify_jwt = true
 [functions.wayl-webhook]
 verify_jwt = false
 
+# The handler verifies SARH sessions for account operations and the configured
+# product's live session for product-access. Foreign product JWTs are not SARH JWTs.
+[functions.sarh-licensing]
+verify_jwt = false
+
 [auth.email]
 enabled = true
 enable_confirmations = true

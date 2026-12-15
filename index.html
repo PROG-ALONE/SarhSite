@@ -385,6 +385,10 @@
 
     footer { background: #151E33; color: #AAB2C5; text-align: center; padding: 24px 0; font-size: 15px; }
     footer strong { color: var(--gold); }
+    .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin: 10px 0; }
+    .footer-links a { color: #E8D7A6; text-decoration: none; font-weight: 600; }
+    .footer-links a:hover, .footer-links a:focus-visible { text-decoration: underline; }
+    [hidden] { display: none !important; }
 
     @media (max-width: 900px) {
       .audience, .offers { grid-template-columns: repeat(2, 1fr); }
@@ -430,8 +434,91 @@
       html { scroll-behavior: auto; }
       .media::after { animation: none !important; }
     }
+    /* ===== طبقة صقل 2026-12-05: تركيز مرئي وعمق متفاعل لبطاقات الكتالوج ===== */
+    :where(button,a,input,select,textarea,summary,[tabindex]):focus-visible { outline: 3px solid var(--gold-soft); outline-offset: 3px; border-radius: 12px; }
+    .pcard { transition: transform .25s ease, box-shadow .25s ease; }
+    @media (hover: hover) and (pointer: fine) {
+      .pcard:hover { transform: translateY(-4px); box-shadow: 0 18px 38px rgba(15,26,51,0.32); }
+      .pcard.featured:hover { box-shadow: 0 0 0 2px var(--gold), 0 18px 38px rgba(15,26,51,0.32); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pcard { transition: none; }
+      .pcard:hover { transform: none; }
+    }
+
+    /* ===== نظام التصميم المشترك — مستخلص من مراجع /Volumes/SSD1/ui (2026-12-05) =====
+       طبقة بصرية فقط: لا تمسّ الروابط ولا منطق السلة ولا الأسعار. */
+    :root {
+      --ds-r-1: 10px; --ds-r-2: 14px; --ds-r-3: 18px; --ds-r-4: 24px; --ds-r-pill: 999px;
+      --ds-shadow-1: 0 1px 2px rgba(15,26,51,.05), 0 8px 22px rgba(15,26,51,.07);
+      --ds-shadow-2: 0 16px 38px rgba(15,26,51,.16);
+      --ds-ease: cubic-bezier(.2,.8,.2,1);
+    }
+    header.top { padding-top: env(safe-area-inset-top, 0px); }
+    header.top .container { min-height: 66px; }
+    .brand img { border-radius: 12px; }
+
+    /* قائمة الجوال: كانت روابط التنقل مخفية تماماً تحت 900px بلا أي بديل */
+    .nav-mobile { display: none; position: relative; }
+    .nav-mobile > summary {
+      display: inline-flex; align-items: center; gap: 8px; cursor: pointer; list-style: none;
+      min-height: 42px; padding: 0 14px; border: 1px solid var(--gold); border-radius: var(--ds-r-pill);
+      color: var(--gold-soft); font-weight: 700; font-size: 14px; background: rgba(255,255,255,.06);
+    }
+    .nav-mobile > summary::-webkit-details-marker { display: none; }
+    .nav-mobile[open] > summary { background: rgba(255,255,255,.14); }
+    .nav-mobile nav {
+      position: absolute; inset-inline-end: 0; top: calc(100% + 10px); z-index: 30;
+      display: flex; flex-direction: column; align-items: stretch;
+      min-width: 216px; max-height: min(70vh, 420px); overflow: auto; padding: 8px; gap: 2px;
+      background: var(--white); color: var(--text); border: 1px solid var(--line);
+      border-radius: var(--ds-r-3); box-shadow: var(--ds-shadow-2);
+    }
+    .nav-mobile nav a {
+      display: block; margin: 0; padding: 11px 14px; border-radius: 10px;
+      color: var(--text); font-weight: 700; font-size: 15px;
+    }
+    .nav-mobile nav a:hover, .nav-mobile nav a:focus-visible { background: #eef3fb; color: var(--navy); }
+
+    .hero { padding: clamp(32px, 7vw, 56px) 0 clamp(40px, 8vw, 70px); }
+    .hero h1 { font-size: clamp(26px, 4.4vw, 40px); line-height: 1.45; }
+    .hero p { font-size: clamp(16px, 2.2vw, 19px); }
+    .hero .points span { min-height: 34px; display: inline-flex; align-items: center; }
+    .btn { border-radius: var(--ds-r-2); min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    section { padding: clamp(38px, 6vw, 64px) 0; }
+    section h2 { font-size: clamp(24px, 3.4vw, 32px); letter-spacing: -.01em; }
+    section .lead { font-size: clamp(16px, 2vw, 18px); }
+    .aud, .card, .faq details, .faq-item, .offer { border-radius: var(--ds-r-3); box-shadow: var(--ds-shadow-1); }
+    .products { gap: 24px; }
+    .pcard { border-radius: var(--ds-r-4); box-shadow: var(--ds-shadow-1); }
+    .pcard .body { padding: clamp(18px, 3vw, 26px); }
+    .product-filter-tabs button { min-height: 44px; }
+    .product-filter-tabs button[aria-selected="true"] { border-color: var(--navy); background: var(--navy); color: #fff; }
+    dialog.detail { border-radius: var(--ds-r-4); }
+    .dlg-close { width: 42px; height: 42px; }
+    .cart-bar { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .cart-bar .container { min-height: 56px; }
+    :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+      outline: 3px solid var(--gold-soft); outline-offset: 3px; border-radius: 10px;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .aud, .offer { transition: transform .2s var(--ds-ease), box-shadow .2s var(--ds-ease); }
+      .aud:hover, .offer:hover { transform: translateY(-2px); box-shadow: var(--ds-shadow-2); }
+    }
+    @media (max-width: 900px) {
+      .nav-mobile { display: block; }
+      header.top .container { min-height: 60px; gap: 8px; }
+      .header-account-link { padding: 8px 11px; }
+    }
+    /* على الجوال الضيق: العلامة + القائمة فقط، وتسجيل الدخول متاح داخل القائمة */
+    @media (max-width: 560px) {
+      .header-account-link { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .aud:hover, .offer:hover { transform: none; }
+    }
   </style>
-</head>
+<link rel="stylesheet" href="design-tokens.css"></head>
 <body>
 
   <header class="top">
@@ -444,9 +531,21 @@
         </div>
       </a>
       <a class="header-account-link" href="account.html">تسجيل أو دخول</a>
+      <details class="nav-mobile">
+        <summary aria-label="فتح قائمة التنقل">☰ القائمة</summary>
+        <nav aria-label="تنقل الجوال">
+          <a href="#for-you">لمن؟</a>
+          <a href="#products">المنتجات</a>
+          <a href="#offers">الباقة</a>
+          <a href="#business">للمؤسسات</a>
+          <a href="account.html">حسابي</a>
+          <a href="#faq">الأسئلة</a>
+        </nav>
+      </details>
       <nav>
         <a href="#for-you">لمن؟</a>
         <a href="#products">المنتجات</a>
+        <a href="https://khizana.vercel.app" target="_blank" rel="noopener noreferrer">خزانة</a>
         <a href="#offers">الباقة</a>
         <a href="#business">للمؤسسات</a>
         <a href="account.html">حسابي</a>
@@ -459,14 +558,14 @@
   <section class="hero">
     <div class="container">
       <img class="header-img" src="sarh-identity-v14/banner-site-1920x380.png" alt="صَرح - أنظمة وتطبيقات عملية">
-      <h1>أدوات عربية تحل <em>مشكلتك</em> اليومية، تشتريها مرة واحدة وتستخدمها</h1>
-      <p>لإدارة أموالك وعقاراتك، وتعلّم دينك، ودراسة أبنائك، وتنظيم يومك. بلا اشتراك شهري، وبلا ربط بنكي.</p>
+      <h1>أدوات عربية لتنظيم جوانب من <em>حياتك</em> اليومية</h1>
+      <p>تعرّف على الأنظمة وخطط توفرها. الشراء والتفعيل والتجربة قيد الإعداد والتحقق.</p>
       <div class="points">
         <span>دفعة واحدة</span>
         <span>بدون اشتراك</span>
-        <span>يعمل بدون إنترنت</span>
+        <span>حالة التوفر قيد التحقق</span>
         <span>عربي كامل</span>
-        <span>نسخة مجانية محدودة لكل نظام</span>
+        <span>التجربة قيد الإعداد</span>
       </div>
       <a class="btn" href="#products">اختر ما يناسبك</a>
     </div>
@@ -494,7 +593,7 @@
         <span>لا يُعتمد الطلب حتى يؤكده Wayl؛ تابع حالته من <a href="account.html">حسابك</a>.</span>
       </div>
       <h2>المنتجات</h2>
-      <p class="lead">اختر ما تحتاجه، والأسعار واضحة بالدينار العراقي. اضغط "التفاصيل" لتشاهد ما يقدمه كل نظام.</p>
+      <p class="lead">استعرض تفاصيل الأنظمة والأسعار المبدئية بالدينار العراقي. الشراء والتفعيل غير متاحين حالياً.</p>
       <div class="product-filter-tabs" role="tablist" aria-label="تصنيف المنتجات">
         <button type="button" role="tab" data-product-filter="all" aria-selected="true" aria-controls="productGrid">كل الأنظمة</button>
         <button type="button" role="tab" data-product-filter="finance" aria-selected="false" aria-controls="productGrid">المال</button>
@@ -528,7 +627,8 @@
               <small>دفعة واحدة</small>
             </div>
             <div class="card-actions">
-              <label class="add-cart"><input type="checkbox" data-product="khizana"> أضف للسلة</label>
+              <label class="add-cart"><input type="checkbox" data-product="khizana" disabled> الشراء غير متاح حالياً</label>
+              <a class="btn" href="https://khizana.vercel.app" target="_blank" rel="noopener noreferrer">فتح التطبيق</a>
               <a class="btn-outline" href="products/khizana.html">التفاصيل والدليل</a>
             </div>
           </div>
@@ -540,7 +640,7 @@
           <div class="body">
             <div class="top-row">
               <h3>ذُرى</h3>
-              <span class="tag">نسخة مجانية</span>
+              <span class="tag">قيد التحقق</span>
             </div>
             <div class="hook">تعلّم الدين بمسار واضح، خطوة بخطوة</div>
             <div class="for">مناسب لمن: يريد أن يتعلم بترتيب، بدل التنقل بين كتب ومقاطع متفرقة.</div>
@@ -554,7 +654,7 @@
               <small>دفعة واحدة</small>
             </div>
             <div class="card-actions">
-              <label class="add-cart"><input type="checkbox" data-product="dhura"> أضف للسلة</label>
+              <label class="add-cart"><input type="checkbox" data-product="dhura" disabled> الشراء غير متاح حالياً</label>
               <a class="btn-outline" href="products/dhura.html">التفاصيل والدليل</a>
             </div>
           </div>
@@ -566,7 +666,7 @@
           <div class="body">
             <div class="top-row">
               <h3>دَرْب</h3>
-              <span class="tag">نسخة مجانية</span>
+              <span class="tag">قيد التحقق</span>
             </div>
             <div class="hook">افهم المادة، ثم امتحن نفسك بأسئلة الوزارة</div>
             <div class="for">مناسب لمن: طالب يستعد للامتحان الوزاري، أو ولي أمر يتابع دراسة ابنه.</div>
@@ -580,7 +680,7 @@
               <small>دفعة واحدة</small>
             </div>
             <div class="card-actions">
-              <label class="add-cart"><input type="checkbox" data-product="darb"> أضف للسلة</label>
+              <label class="add-cart"><input type="checkbox" data-product="darb" disabled> الشراء غير متاح حالياً</label>
               <a class="btn-outline" href="products/darb.html">التفاصيل والدليل</a>
             </div>
           </div>
@@ -592,7 +692,7 @@
           <div class="body">
             <div class="top-row">
               <h3>مِحوَر</h3>
-              <span class="tag">نسخة مجانية</span>
+              <span class="tag">قيد التحقق</span>
             </div>
             <div class="hook">كل ما تحتاجه لتنظيم يومك في شاشة واحدة</div>
             <div class="for">مناسب لمن: يشتت نفسه بين تطبيقات كثيرة، ويريد أداة واحدة هادئة.</div>
@@ -606,7 +706,7 @@
               <small>دفعة واحدة</small>
             </div>
             <div class="card-actions">
-              <label class="add-cart"><input type="checkbox" data-product="mihwer"> أضف للسلة</label>
+              <label class="add-cart"><input type="checkbox" data-product="mihwer" disabled> الشراء غير متاح حالياً</label>
               <a class="btn-outline" href="products/mihwer.html">التفاصيل والدليل</a>
             </div>
           </div>
@@ -618,7 +718,7 @@
           <div class="body">
             <div class="top-row">
               <h3>نظام درجاتي</h3>
-              <span class="tag">نسخة مجانية</span>
+              <span class="tag">قيد التحقق</span>
             </div>
             <div class="hook">سجّل درجات طلابك بسرعة، واحتفظ بها دائماً</div>
             <div class="for">مناسب لمن: معلم أو مدرسة تسجل الدرجات يدوياً أو في جداول متفرقة.</div>
@@ -632,7 +732,7 @@
               <small>دفعة واحدة</small>
             </div>
             <div class="card-actions">
-              <label class="add-cart"><input type="checkbox" data-product="myschool"> أضف للسلة</label>
+              <label class="add-cart"><input type="checkbox" data-product="myschool" disabled> الشراء غير متاح حالياً</label>
               <a class="btn-outline" href="products/myschool.html">التفاصيل والدليل</a>
             </div>
           </div>
@@ -667,9 +767,9 @@
           </ul>
         </div>
         <div class="side">
-          <strong>اطلب عرضاً للجهة</strong>
-          <p style="color:#fff; margin-bottom:16px;">أرسل اسم الجهة وعدد الأجهزة، وسنرد بعرض مخصص.</p>
-          <p style="color:#fff; margin-bottom:16px;">تفاصيل خدمات الجهات والتفعيل الجماعي قيد التحديد.</p>
+          <strong>عروض الجهات</strong>
+          <p style="color:#fff; margin-bottom:16px;">تفاصيل خدمات الجهات والتفعيل الجماعي وأسعاره قيد التحديد.</p>
+          <p style="color:#fff; margin-bottom:16px;">تُعلن قناة الطلب الرسمية هنا قبل فتح البيع للمؤسسات؛ لا ترسل بيانات جهة عبر قنوات غير رسمية.</p>
         </div>
       </div>
     </div>
@@ -682,7 +782,7 @@
       <p class="lead">نبني أنظمة تركز على مشكلة واحدة تحلها جيداً، لا على عدد كبير من المزايا التي لا تستخدمها.</p>
       <div class="grid-3">
         <div class="card"><span class="num">1</span><h3>مشكلة محددة</h3><p>كل نظام يبدأ بمشكلة واقعية نعرفها، ويحلها بوضوح.</p></div>
-        <div class="card"><span class="num">2</span><h3>دفعة واحدة</h3><p>بدون اشتراك شهري أو سنوي، تشتري مرة وتستخدم للأبد.</p></div>
+        <div class="card"><span class="num">2</span><h3>الشراء والتفعيل</h3><p>سيُعلن عن تفاصيل الشراء والتفعيل بعد اكتمال التحقق.</p></div>
         <div class="card"><span class="num">3</span><h3>خصوصية أكبر</h3><p>أغلب المنتجات تعمل على جهازك، وبياناتك لا تغادره إلا إن أردت.</p></div>
       </div>
     </div>
@@ -694,10 +794,10 @@
       <h2>أسئلة شائعة</h2>
       <p class="lead">أجوبة سريعة قبل أن تشتري.</p>
       <div class="faq">
-        <details><summary>هل أحتاج إلى إنترنت لاستخدام المنتجات؟</summary><p>أغلب المنتجات تعمل بدون إنترنت بعد أول فتح، وتُثبَّت على الهاتف كتطبيق.</p></details>
+        <details><summary>هل أحتاج إلى إنترنت لاستخدام المنتجات؟</summary><p>تختلف قابلية العمل دون إنترنت من منتج لآخر، ولا توجد مدة عمل دون اتصال معتمدة بعد؛ تُثبَّت المنتجات المدعومة على الهاتف كتطبيق.</p></details>
         <details><summary>هل أدفع شهرياً؟</summary><p>لا. الدفع مرة واحدة لكل منتج، بدون أي اشتراك.</p></details>
         <details><summary>كيف أستلم رمز التفعيل؟</summary><p>ستظهر طريقة التسليم المعتمدة بعد تأكيد الدفع عبر القناة الرسمية.</p></details>
-        <details><summary>على كم جهاز يعمل رمز التفعيل؟</summary><p>يمكن استخدام رمز التفعيل على جهازين كحد أقصى.</p></details>
+        <details><summary>على كم جهاز يعمل رمز التفعيل؟</summary><p>جهاز نشط واحد لكل مستخدم ولكل منتج، ويتم النقل إلى جهاز آخر بعد التحقق منك وإبطال الجلسة السابقة.</p></details>
         <details><summary>هل يمكنني استرداد المبلغ؟</summary><p>تفاصيل الاسترداد قيد التحديد، وستُنشر الشروط النهائية قبل إتاحة الشراء.</p></details>
         <details><summary>هل أستطيع شراء منتج واحد فقط؟</summary><p>نعم، ويمكن شراء أي منتج منفرداً بسعره المعلن.</p></details>
       </div>
@@ -724,13 +824,20 @@
       <h2>ابدأ الآن</h2>
       <p>صفحات الأنظمة والأسعار جاهزة للمراجعة. الشراء سيُفتح بعد تفعيل Wayl وإعداد حسابات المتجر وقنوات الدعم الرسمية.</p>
       <a class="btn" href="#products">تصفح المنتجات</a>
+      <p style="margin-top:14px;"><a href="help.html" style="color:#E8D7A6;font-weight:700;">المساعدة والتراخيص</a></p>
     </div>
   </section>
 
   <footer>
     <div class="container">
       <strong>صَرح - Sarh</strong> · أدوات عملية لحياة أكثر هدوءاً
-      <br>شكراً لزيارتك، يسعدنا أن نكون جزءاً من يومك.
+      <nav class="footer-links" aria-label="روابط التذييل">
+        <a href="help.html">المساعدة والتراخيص</a>
+        <a href="#faq">الأسئلة الشائعة</a>
+        <a href="#policy">سياسة الاسترداد</a>
+        <a href="account.html">حسابي</a>
+      </nav>
+      شكراً لزيارتك، يسعدنا أن نكون جزءاً من يومك.
     </div>
   </footer>
 
@@ -767,7 +874,7 @@
   <script src="theme-mode.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
   <script src="supabase-config.js"></script>
-  <script src="store-backend.js?v=20261115-2"></script>
+  <script src="store-backend.js?v=20261205-1"></script>
   <script src="store-cart.js"></script>
   <script src="store-home.js"></script>
 </body>

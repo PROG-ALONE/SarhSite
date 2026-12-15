@@ -1,0 +1,27 @@
+/* SARH design tokens */
+:root {
+  --color-primary: #1d2f55;
+  --color-primary-dark: #0f1a33;
+  --color-accent: #3d5fb0;
+  --color-accent-soft: #7f9cdb;
+  --color-text: #14203a;
+  --color-muted: #5b6376;
+  --color-line: #dce2ed;
+  --color-surface: #ffffff;
+  --color-bg: #f4f6fb;
+  --color-success: #16834b;
+  --color-danger: #b42318;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --shadow-sm: 0 2px 8px rgba(30,42,68,.06);
+  --shadow-md: 0 8px 24px rgba(30,42,68,.10);
+  --font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+}

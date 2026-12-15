@@ -4,6 +4,7 @@
   const verifyForm = document.getElementById("verifyForm");
   const accountDashboard = document.getElementById("accountDashboard");
   const accountOrders = document.getElementById("accountOrders");
+  const productLicenseSummary = document.getElementById("productLicenseSummary");
   const accountStatus = document.getElementById("accountStatus");
   const accountConfigNote = document.getElementById("accountConfigNote");
   const accountAdminLink = document.getElementById("accountAdminLink");
@@ -17,6 +18,7 @@
   const usernameInput = document.getElementById("accountUsername");
   let authMethod = "email";
   let currentUser = null;
+  let accountLoadGeneration = 0;
   const returnTo = new URLSearchParams(location.search).get("return");
 
   const productNames = {
@@ -56,6 +58,18 @@
     accountStatus.dataset.state = state;
   }
 
+  function showSignedOut() {
+    currentUser = null;
+    accountLoadGeneration++;
+    accountOrders.replaceChildren();
+    productLicenseSummary.replaceChildren();
+    window.SarhLicensingUI.reset();
+    accountDashboard.hidden = true;
+    accountAdminLink.hidden = true;
+    accountForm.hidden = false;
+    verifyForm.hidden = true;
+  }
+
   function appendText(parent, tag, className, text) {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -64,9 +78,38 @@
     return element;
   }
 
+  function renderLicenseSummary(orders) {
+    productLicenseSummary.replaceChildren();
+    const byProduct = new Map();
+    orders.forEach((order) => {
+      (Array.isArray(order.entitlements) ? order.entitlements : []).forEach((license) => {
+        if (!license?.product_slug) return;
+        const current = byProduct.get(license.product_slug);
+        if (!current || license.status === "activated") byProduct.set(license.product_slug, license);
+      });
+    });
+    Object.entries(productNames)
+      .filter(([slug]) => slug !== "bundle")
+      .forEach(([slug, name]) => {
+        const license = byProduct.get(slug);
+        const state = license ? (license.status === "activated" ? "activated" : "ready") : "none";
+        const card = document.createElement("div");
+        card.className = "account-license-card";
+        card.dataset.state = state;
+        appendText(card, "strong", "", name);
+        appendText(card, "span", "", state === "activated"
+          ? "مفعّل على حسابك"
+          : state === "ready"
+            ? "صادر وجاهز للتفعيل"
+            : "لا يوجد ترخيص بعد");
+        productLicenseSummary.append(card);
+      });
+  }
+
   function renderOrders(account) {
     accountOrders.replaceChildren();
     const orders = Array.isArray(account.orders) ? account.orders : [];
+    renderLicenseSummary(orders);
     if (!orders.length) {
       appendText(accountOrders, "p", "account-empty", "لا توجد طلبات بعد. اختر نظاماً من المتجر للبدء.");
       return;
@@ -240,7 +283,13 @@
   }
 
   async function loadAccount() {
-    const account = await window.SarhStore.getMyAccount();
+    const expectedUser = currentUser?.id;
+    const generation = ++accountLoadGeneration;
+    const [account] = await Promise.all([
+      window.SarhStore.getMyAccount(),
+      window.SarhLicensingUI.load(expectedUser),
+    ]);
+    if (currentUser?.id !== expectedUser || generation !== accountLoadGeneration) return;
     displayName.textContent = account.profile?.username || currentUser?.email || currentUser?.phone || "حسابك";
     identityDisplay.textContent = currentUser?.email || currentUser?.phone || "";
     accountAdminLink.hidden = !account.is_admin;
@@ -258,10 +307,14 @@
     accountAdminLink.hidden = true;
     accountOrders.replaceChildren();
     appendText(accountOrders, "p", "account-empty", "جارٍ تحميل الطلبات والتفعيلات…");
+    const loading = loadAccount();
+    const generation = accountLoadGeneration;
     try {
-      await loadAccount();
+      await loading;
+      if (currentUser?.id !== user.id || generation !== accountLoadGeneration) return;
       setStatus("تم تسجيل الدخول؛ طلباتك وأكوادك محفوظة في هذا الحساب.", "success");
     } catch (error) {
+      if (currentUser?.id !== user.id || generation !== accountLoadGeneration) return;
       console.error("تعذّر تحميل حساب المتجر:", error);
       accountOrders.replaceChildren();
       appendText(accountOrders, "p", "account-empty", "تعذّر تحميل الطلبات؛ أعد المحاولة لاحقاً.");
@@ -335,6 +388,9 @@
     try {
       await window.SarhStore.signOut();
       currentUser = null;
+      accountLoadGeneration++;
+      window.SarhLicensingUI.reset();
+      accountOrders.replaceChildren();
       accountDashboard.hidden = true;
       accountForm.hidden = false;
       verifyForm.hidden = true;
@@ -366,6 +422,23 @@
     setStatus("أكمل إعداد Supabase قبل تفعيل التسجيل الحقيقي؛ لم تُرسل أي بيانات.");
   } else {
     requestButton.disabled = false;
+    window.addEventListener("sarh:session-expired", () => {
+      showSignedOut();
+      setStatus("انتهت الجلسة أو أُبطلت. سجّل الدخول مجدداً.", "error");
+    });
+    window.addEventListener("sarh:session-cleanup-failed", () => {
+      showSignedOut();
+      setStatus("تعذر إنهاء الجلسة محلياً؛ أعد تحميل الصفحة وسجّل الدخول مجدداً.", "error");
+    });
+    window.SarhStore.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        showSignedOut();
+      } else if (event === "SIGNED_IN" && currentUser && currentUser.id !== session?.user?.id) {
+        accountLoadGeneration++;
+        window.SarhLicensingUI.reset();
+        setTimeout(() => showSignedInUser(session.user), 0);
+      }
+    });
     window.SarhStore.currentUser()
       .then(async (session) => {
         if (session?.user) {

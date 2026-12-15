@@ -1,0 +1,8 @@
+{
+  "scripts": {
+    "test": "node --test account-licensing.test.cjs store-backend-refresh.test.cjs storefront-consistency.test.cjs coupon-admin.test.cjs coupon-ui.test.cjs supabase/tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.119.2"
+  }
+}

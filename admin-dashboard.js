@@ -7,12 +7,32 @@
   const reviewsRoot = document.getElementById("pendingReviews");
   const refundsRoot = document.getElementById("refundRequests");
   const activationEmailsRoot = document.getElementById("activationEmails");
+  const couponForm = document.getElementById("couponForm");
+  const couponCodeInput = document.getElementById("couponCode");
+  const couponTypeInput = document.getElementById("couponType");
+  const couponValueInput = document.getElementById("couponValue");
+  const couponMinInput = document.getElementById("couponMin");
+  const couponMaxInput = document.getElementById("couponMax");
+  const couponFromInput = document.getElementById("couponFrom");
+  const couponUntilInput = document.getElementById("couponUntil");
+  const couponActiveInput = document.getElementById("couponActive");
+  const couponSaveBtn = document.getElementById("couponSaveBtn");
+  const couponResetBtn = document.getElementById("couponResetBtn");
+  const couponListRoot = document.getElementById("couponList");
+  const couponEventsRoot = document.getElementById("couponEvents");
   const productNames = {
     khizana: "خِزانة",
     dhura: "ذُرى",
     darb: "دَرْب",
     mihwer: "مِحوَر",
     myschool: "درجاتي",
+    bundle: "الباقة الكاملة",
+  };
+  const couponActions = {
+    created: "أُنشئ",
+    updated: "حُدّث",
+    enabled: "فُعّل",
+    disabled: "عُطّل",
   };
   const format = (value) => Number(value || 0).toLocaleString("ar");
   const refundStatusLabels = {
@@ -266,6 +286,153 @@
     });
   }
 
+  function couponValueLabel(coupon) {
+    return coupon.discount_type === "percent"
+      ? `${format(coupon.discount_value)}%`
+      : `${format(coupon.discount_value)} د.ع`;
+  }
+
+  function couponProductsLabel(products) {
+    if (!Array.isArray(products) || products.length === 0) return "كل منتجات المتجر";
+    return products.map((slug) => productNames[slug] || slug).join("، ");
+  }
+
+  function toIsoOrNull(value) {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) throw new Error("تاريخ الصلاحية غير صالح.");
+    return date.toISOString();
+  }
+
+  function toLocalInput(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+  }
+
+  function couponPayload(coupon, active) {
+    return {
+      p_code: coupon.code,
+      p_discount_type: coupon.discount_type,
+      p_discount_value: Number(coupon.discount_value),
+      p_active: active,
+      p_valid_from: coupon.valid_from || null,
+      p_valid_until: coupon.valid_until || null,
+      p_min_subtotal_iqd: Number(coupon.min_subtotal_iqd || 0),
+      p_max_redemptions: coupon.max_redemptions ?? null,
+      p_products: Array.isArray(coupon.products) ? coupon.products : [],
+    };
+  }
+
+  function resetCouponForm() {
+    couponForm.reset();
+    couponCodeInput.value = "";
+    couponValueInput.value = "10";
+    couponMinInput.value = "0";
+    couponActiveInput.checked = true;
+    document.querySelectorAll("[data-coupon-product]").forEach((box) => { box.checked = false; });
+    couponSaveBtn.textContent = "حفظ كود الخصم";
+  }
+
+  function fillCouponForm(coupon) {
+    couponCodeInput.value = coupon.code;
+    couponTypeInput.value = coupon.discount_type;
+    couponValueInput.value = String(coupon.discount_value);
+    couponMinInput.value = String(coupon.min_subtotal_iqd || 0);
+    couponMaxInput.value = coupon.max_redemptions == null ? "" : String(coupon.max_redemptions);
+    couponFromInput.value = toLocalInput(coupon.valid_from);
+    couponUntilInput.value = toLocalInput(coupon.valid_until);
+    couponActiveInput.checked = Boolean(coupon.active);
+    const products = new Set(Array.isArray(coupon.products) ? coupon.products : []);
+    document.querySelectorAll("[data-coupon-product]").forEach((box) => {
+      box.checked = products.has(box.value);
+    });
+    couponSaveBtn.textContent = "تحديث كود الخصم";
+    couponForm.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  function renderCoupons(coupons) {
+    couponListRoot.replaceChildren();
+    if (!Array.isArray(coupons) || coupons.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = "لا توجد أكواد خصم بعد. أنشئ كوداً من النموذج أعلاه، ولا تنسَ ضبط «مفعّل».";
+      couponListRoot.append(empty);
+      return;
+    }
+    coupons.forEach((coupon) => {
+      const card = document.createElement("article");
+      card.className = "refund";
+      const heading = document.createElement("strong");
+      const state = document.createElement("span");
+      state.className = "coupon-state";
+      state.dataset.active = String(Boolean(coupon.active));
+      state.textContent = coupon.active ? " — مفعّل" : " — معطّل";
+      heading.textContent = coupon.code;
+      heading.append(state);
+      card.append(heading);
+      const usage = coupon.max_redemptions == null
+        ? `${format(coupon.redeemed_count)} استرداد · بلا حد كلي`
+        : `${format(coupon.redeemed_count)} من ${format(coupon.max_redemptions)} استرداد`;
+      for (const text of [
+        `الخصم: ${couponValueLabel(coupon)}`,
+        `الاستخدام: ${usage}${coupon.reserved_count ? ` · محجوز حالياً: ${format(coupon.reserved_count)}` : ""}`,
+        `الحد الأدنى للسلة: ${format(coupon.min_subtotal_iqd)} د.ع`,
+        coupon.valid_from ? `يبدأ: ${new Date(coupon.valid_from).toLocaleString("ar")}` : "",
+        coupon.valid_until ? `ينتهي: ${new Date(coupon.valid_until).toLocaleString("ar")}` : "",
+        `المنتجات: ${couponProductsLabel(coupon.products)}`,
+        coupon.updated_at ? `آخر تحديث: ${new Date(coupon.updated_at).toLocaleString("ar")}` : "",
+      ]) {
+        if (!text) continue;
+        const detail = document.createElement("p");
+        detail.textContent = text;
+        card.append(detail);
+      }
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "secondary";
+      edit.textContent = "تعديل";
+      edit.addEventListener("click", () => fillCouponForm(coupon));
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = coupon.active ? "secondary" : "";
+      toggle.textContent = coupon.active ? "تعطيل الكود" : "تفعيل الكود";
+      toggle.addEventListener("click", async () => {
+        if (!window.confirm(`${coupon.active ? "تعطيل" : "تفعيل"} كود ${coupon.code}؟`)) return;
+        toggle.disabled = true;
+        try {
+          await window.SarhStore.saveAdminCoupon(couponPayload(coupon, !coupon.active));
+          await loadDashboard();
+          setStatus(`تم ${coupon.active ? "تعطيل" : "تفعيل"} كود ${coupon.code}.`);
+        } catch (error) {
+          setStatus(error.message || "تعذّر تغيير حالة الكود.", true);
+          toggle.disabled = false;
+        }
+      });
+      actions.append(edit, toggle);
+      card.append(actions);
+      couponListRoot.append(card);
+    });
+  }
+
+  function renderCouponEvents(events) {
+    couponEventsRoot.replaceChildren();
+    if (!Array.isArray(events) || events.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = "لا تغييرات مسجلة على أكواد الخصم بعد.";
+      couponEventsRoot.append(empty);
+      return;
+    }
+    events.forEach((event) => {
+      const row = document.createElement("p");
+      const when = new Date(event.created_at).toLocaleString("ar");
+      row.textContent = `${couponActions[event.action] || event.action} · ${event.code} · ${when}`;
+      couponEventsRoot.append(row);
+    });
+  }
+
   async function loadDashboard() {
     if (!window.SarhStore?.isConfigured()) {
       setStatus("إعداد Supabase غير مكتمل.", true);
@@ -279,14 +446,18 @@
         loginLink.hidden = false;
         return;
       }
-      const [data, refunds, emails] = await Promise.all([
+      const [data, refunds, emails, coupons, couponEvents] = await Promise.all([
         window.SarhStore.adminAnalytics(),
         window.SarhStore.getRefundRequests(),
         window.SarhStore.getActivationEmailStatuses(),
+        window.SarhStore.getAdminCoupons(),
+        window.SarhStore.getCouponEvents(),
       ]);
       renderStats(data);
       renderRefundRequests(refunds);
       renderActivationEmails(emails);
+      renderCoupons(coupons);
+      renderCouponEvents(couponEvents);
       dashboard.hidden = false;
       setStatus("تم تحميل الإحصاءات من Supabase.");
     } catch (error) {
@@ -295,6 +466,43 @@
       loginLink.hidden = false;
     }
   }
+
+  couponForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const products = [...document.querySelectorAll("[data-coupon-product]")]
+      .filter((box) => box.checked)
+      .map((box) => box.value);
+    let payload;
+    try {
+      payload = {
+        p_code: couponCodeInput.value,
+        p_discount_type: couponTypeInput.value,
+        p_discount_value: Number(couponValueInput.value),
+        p_active: couponActiveInput.checked,
+        p_valid_from: toIsoOrNull(couponFromInput.value),
+        p_valid_until: toIsoOrNull(couponUntilInput.value),
+        p_min_subtotal_iqd: Number(couponMinInput.value || 0),
+        p_max_redemptions: couponMaxInput.value === "" ? null : Number(couponMaxInput.value),
+        p_products: products,
+      };
+    } catch (error) {
+      setStatus(error.message, true);
+      return;
+    }
+    couponSaveBtn.disabled = true;
+    try {
+      const result = await window.SarhStore.saveAdminCoupon(payload);
+      await loadDashboard();
+      resetCouponForm();
+      setStatus(`تم حفظ كود ${result.code} (${couponActions[result.action] || result.action}). كود الخصم لا يمنح ترخيصاً.`);
+    } catch (error) {
+      setStatus(error.message || "تعذّر حفظ كود الخصم.", true);
+    } finally {
+      couponSaveBtn.disabled = false;
+    }
+  });
+
+  couponResetBtn.addEventListener("click", resetCouponForm);
 
   loadDashboard();
 })();

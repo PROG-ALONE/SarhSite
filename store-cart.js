@@ -27,7 +27,7 @@
   const formatMoney = (value) => `${Math.round(Number(value) || 0).toLocaleString("en-US")} د.ع`;
 
   function selectedProducts() {
-    return boxes.filter((box) => box.checked).map((box) => box.dataset.product);
+    return boxes.filter((box) => !box.disabled && box.checked).map((box) => box.dataset.product);
   }
 
   function couponProductSlugs(selected) {
@@ -106,7 +106,7 @@
     try {
       const saved = JSON.parse(sessionStorage.getItem("sarh-cart-selection") || "[]");
       if (!Array.isArray(saved)) return;
-      boxes.forEach((box) => { box.checked = saved.includes(box.dataset.product); });
+      boxes.forEach((box) => { box.checked = !box.disabled && saved.includes(box.dataset.product); });
     } catch (error) {
       console.error("تعذّرت استعادة السلة:", error);
       sessionStorage.removeItem("sarh-cart-selection");

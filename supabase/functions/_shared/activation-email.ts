@@ -1,5 +1,6 @@
 import nodemailer from "npm:nodemailer@7.0.13";
 import { decryptActivationCode } from "./activation-code.ts";
+import { buildActivationEmail } from "./activation-email-template.ts";
 import { env, serviceClient } from "./supabase.ts";
 
 type Service = ReturnType<typeof serviceClient>;
@@ -76,11 +77,19 @@ export async function processActivationEmail(service: Service, entitlementId: st
           const product = products[entitlement.product_slug];
           const guide = new URL(`products/${entitlement.product_slug}.html`, config.base.href.endsWith("/") ? config.base : `${config.base.href}/`);
           const account = new URL("account.html", config.base.href.endsWith("/") ? config.base : `${config.base.href}/`);
+          const message = buildActivationEmail({
+            product,
+            orderId: entitlement.order_id,
+            code,
+            guideUrl: guide.href,
+            accountUrl: account.href,
+          });
           const result = await config.transport.sendMail({
             from: config.from,
             to: data.user.email,
-            subject: "SARH — كود تفعيل المنتج الخاص بك",
-            text: `مرحباً بك في صَرح،\n\nالمنتج: ${product}\nرقم الطلب: ${entitlement.order_id}\nكود التفعيل: ${code}\n\nلتفعيل المنتج، افتح صفحة التعليمات وسجّل الدخول بالحساب الذي اشترى المنتج، ثم أدخل الكود:\n${guide.href}\n\nحسابك: ${account.href}\nيرجى عدم مشاركة الكود مع الآخرين.`,
+            subject: message.subject,
+            text: message.text,
+            html: message.html,
           });
           if (!result.accepted.length) throw new Error("SMTP recipient not accepted");
         }
