@@ -1,6 +1,6 @@
 window.SARH_CONFIG = Object.freeze({
-  supabaseUrl: "",
-  supabaseAnonKey: "",
+  supabaseUrl: "https://skdnerwznbdvmzxofngv.supabase.co",
+  supabaseAnonKey: "sb_publishable_qmt-HtXJcK_zAcSf6FOBwA_0FzSbE3h",
   checkoutEnabled: false,
   productUrls: Object.freeze({
     khizana: "",
