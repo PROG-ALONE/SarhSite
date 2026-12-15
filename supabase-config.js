@@ -3,7 +3,7 @@ window.SARH_CONFIG = Object.freeze({
   supabaseAnonKey: "sb_publishable_qmt-HtXJcK_zAcSf6FOBwA_0FzSbE3h",
   checkoutEnabled: false,
   productUrls: Object.freeze({
-    khizana: "",
+    khizana: "https://khizana.vercel.app/",
     dhura: "",
     darb: "",
     mihwer: "",
