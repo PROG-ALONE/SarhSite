@@ -67,6 +67,10 @@
 
     /* الواجهة */
     .hero { background: linear-gradient(135deg, var(--navy), var(--navy-dark)); color: #fff; padding: 56px 0 70px; text-align: center; }
+    .hero.hero-v2 { background: radial-gradient(1200px 600px at 50% -10%, #2a4a8a 0%, var(--navy-dark) 60%), linear-gradient(180deg, var(--navy) 0%, var(--navy-dark) 100%); }
+    .hero.hero-v2 h1 { font-size: clamp(30px, 5vw, 48px); letter-spacing: -0.01em; animation: heroIn .8s ease-out both; }
+    .hero.hero-v2 p { max-width: 620px; font-size: clamp(17px, 2.4vw, 20px); animation: heroIn .8s .15s ease-out both; }
+    @keyframes heroIn { from { opacity:0; transform: translateY(14px);} to { opacity:1; transform:none;} }
     .hero img.header-img { width: 100%; max-width: 920px; border-radius: 16px; margin-bottom: 28px; }
     .hero h1 { font-size: 40px; font-weight: 800; line-height: 1.4; margin-bottom: 14px; }
     .hero h1 em { font-style: normal; color: var(--gold); }
@@ -557,11 +561,11 @@
   </header>
 
   <!-- الواجهة -->
-  <section class="hero">
+  <section class="hero hero-v2">
     <div class="container">
       <img class="header-img" src="sarh-identity-v14/banner-site-1920x380.png" alt="صَرح - أنظمة وتطبيقات عملية">
-      <h1>أدوات عربية لتنظيم جوانب من <em>حياتك</em> اليومية</h1>
-      <p>تعرّف على الأنظمة وخطط توفرها. الشراء والتفعيل والتجربة قيد الإعداد والتحقق.</p>
+      <h1>منصّة عربية <em>متكاملة</em> لتنظيم حياتك اليومية</h1>
+      <p>أنظمة وتطبيقات عملية لمشكلات حقيقية. دفعة واحدة، بدون اشتراك، وتجربة 48 ساعة.</p>
       <div class="points">
         <span>دفعة واحدة</span>
         <span>بدون اشتراك</span>
