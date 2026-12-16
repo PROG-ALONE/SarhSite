@@ -121,9 +121,12 @@ main{width:min(100% - 24px,760px);margin:clamp(24px,6vh,56px) auto 56px}
 .account-method-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .account-method-tabs button,.account-submit,.account-signout,.account-refresh{
   min-height:46px;padding:10px 14px;border:1px solid var(--card-border);
-  border-radius:14px;background:var(--surface);color:var(--text);
-  font:inherit;font-weight:700;cursor:pointer;transition:.2s ease;
+  border-radius:14px;background:linear-gradient(135deg,var(--surface),var(--surface-strong));color:var(--text);
+  font:inherit;font-weight:700;cursor:pointer;transition:all .25s ease;box-shadow:0 4px 12px rgba(0,0,0,.08);
 }
+.account-submit{background:linear-gradient(135deg,var(--accent),#4f46e5);color:#fff;border:none;box-shadow:0 8px 20px rgba(79,70,229,.35)}
+.account-submit:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(79,70,229,.45)}
+.account-method-tabs button:hover,.account-refresh:hover{transform:translateY(-1px);border-color:var(--accent)}
 .account-method-tabs button[aria-pressed=true],.account-submit,.account-signout{
   background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;border-color:transparent;
   box-shadow:0 8px 24px rgba(61,95,176,.35);
