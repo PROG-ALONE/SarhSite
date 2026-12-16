@@ -92,7 +92,10 @@ main{width:min(100% - 24px,760px);margin:clamp(24px,6vh,56px) auto 56px}
   background:var(--card);backdrop-filter:blur(var(--blur));
   box-shadow:var(--shadow);
   animation:fadeUp .7s ease both;
+  transform: perspective(1200px) rotateX(2deg) rotateY(-2deg);
+  transition: transform .3s ease;
 }
+.account-panel:hover{ transform: perspective(1200px) rotateX(0) rotateY(0) scale(1.01); }
 .account-form{display:grid;gap:14px}
 .account-form label{display:grid;gap:6px;font-weight:600;font-size:14px;color:var(--muted)}
 .account-form input,.account-form select{
