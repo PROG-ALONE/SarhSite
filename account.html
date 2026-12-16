@@ -55,7 +55,16 @@ body{
   color:var(--text);
   font:16px/1.7 "IBM Plex Sans Arabic","Segoe UI",sans-serif;
   -webkit-font-smoothing:antialiased;
+  position:relative;overflow:hidden;
 }
+body::before,body::after{
+  content:"";position:fixed;border-radius:50%;pointer-events:none;z-index:0;
+  filter:blur(60px);opacity:.35;animation:orbFloat 12s ease-in-out infinite;
+}
+body::before{width:320px;height:320px;background:radial-gradient(circle,#7c9cff,transparent 70%);top:-80px;right:-60px;}
+body::after{width:280px;height:280px;background:radial-gradient(circle,#d4a853,transparent 70%);bottom:-60px;left:-40px;animation-delay:-6s;}
+@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(20px,-30px) scale(1.08)}}
+.account-panel{position:relative;z-index:1;}
 a{color:inherit;text-decoration:none}
 .account-top{
   position:sticky;top:0;z-index:10;
