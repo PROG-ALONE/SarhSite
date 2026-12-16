@@ -134,7 +134,8 @@ main{width:min(100% - 24px,760px);margin:clamp(24px,6vh,56px) auto 56px}
 .account-method-tabs button:hover,.account-refresh:hover{background:var(--surface-strong);transform:translateY(-1px)}
 .account-form button:disabled,.account-panel button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .account-status{min-height:1.6em;margin:14px 0 0;color:var(--muted);font-size:14px}
-main#login{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;max-width:1200px;margin:0 auto;padding:24px}
+main#login{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;max-width:1200px;margin:0 auto;padding:24px;min-height:100vh;overflow:hidden}
+html,body{height:100%;overflow-x:hidden}
 .account-hero,.account-settings{grid-column:1}
 .account-panel{grid-column:2}
 @media(max-width:900px){main#login{grid-template-columns:1fr}.account-hero,.account-settings,.account-panel{grid-column:1}}
