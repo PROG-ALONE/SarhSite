@@ -1,8 +1,10 @@
 (() => {
+  const t = (key, fallback) => (window.SarhI18n && typeof window.SarhI18n.t === "function") ? window.SarhI18n.t(key, fallback) : (fallback !== undefined ? fallback : key);
+  const locale = (window.SarhI18n && window.SarhI18n.lang === "en") ? "en-US" : "ar";
   const cards = [...document.querySelectorAll("[data-product-card]")];
   const filters = [...document.querySelectorAll("[data-product-filter]")];
   const statsByProduct = new Map();
-  const formatCount = (value) => Number(value || 0).toLocaleString("ar");
+  const formatCount = (value) => Number(value || 0).toLocaleString(locale);
   const formatRating = (value) => Number(value || 0).toFixed(1);
 
   function applyFilter(filter, centerActive = false) {
@@ -56,17 +58,17 @@
     const stars = card.querySelector("[data-product-stars]");
     if (!opens || !rating || !reviews || !interactions) return;
     opens.textContent = formatCount(stats?.open_count);
-    rating.textContent = Number(stats?.review_count) ? formatRating(stats.rating_average) : "جديد";
+    rating.textContent = Number(stats?.review_count) ? formatRating(stats.rating_average) : t("products.new", "جديد");
     reviews.textContent = formatCount(stats?.review_count);
     interactions.textContent = formatCount(stats?.interaction_count);
     if (stars) {
       const filled = Number(stats?.review_count) ? Math.round(Number(stats.rating_average)) : 0;
       stars.textContent = `${"★".repeat(filled)}${"☆".repeat(5 - filled)}`;
-      stars.setAttribute("aria-label", `${filled} من 5 نجوم`);
+      stars.setAttribute("aria-label", window.SarhI18n && window.SarhI18n.lang === "en" ? `${filled} of 5 stars` : `${filled} من 5 نجوم`);
     }
   }
 
-  function renderFiveStarReviews(card, reviews, emptyMessage = "لا توجد مراجعات ٥ نجوم منشورة بعد.") {
+  function renderFiveStarReviews(card, reviews, emptyMessage = t("products.noFiveStarReviews", "لا توجد مراجعات ٥ نجوم منشورة بعد.")) {
     const container = card.querySelector("[data-five-star-reviews]");
     if (!container) return;
     container.replaceChildren();
@@ -86,7 +88,7 @@
     if (!fiveStarReviews.length) {
       container.append(Object.assign(document.createElement("p"), {
         className: "five-star-empty",
-        textContent: "لا توجد مراجعات ٥ نجوم منشورة بعد.",
+        textContent: t("products.noFiveStarReviews", "لا توجد مراجعات ٥ نجوم منشورة بعد."),
       }));
       return;
     }
@@ -106,7 +108,7 @@
   async function loadStats() {
     const summary = document.querySelector("[data-store-summary]");
     if (!window.SarhStore?.isConfigured()) {
-      if (summary) summary.textContent = "تظهر الإحصاءات بعد تهيئة قاعدة المتجر.";
+      if (summary) summary.textContent = t("products.statsAfterSetup", "تظهر الإحصاءات بعد تهيئة قاعدة المتجر.");
       cards.forEach((card) => {
         ["opens", "rating", "reviews", "interactions"].forEach((key) => {
           const value = card.querySelector(`[data-product-${key}]`);
@@ -132,8 +134,8 @@
         if (result.status === "fulfilled") {
           renderFiveStarReviews(card, result.value.reviews);
         } else {
-          console.error(`تعذّر تحميل تقييمات ${card.dataset.productCard}:`, result.reason);
-          renderFiveStarReviews(card, null, "تعذّر تحميل التقييمات حالياً.");
+          console.error(`${t("products.loadReviewsFailed", "تعذّر تحميل تقييمات")} ${card.dataset.productCard}:`, result.reason);
+          renderFiveStarReviews(card, null, t("products.loadReviewsError", "تعذّر تحميل التقييمات حالياً."));
         }
       });
       const totalOpens = list.reduce((sum, row) => sum + Number(row.open_count || 0), 0);
@@ -144,9 +146,9 @@
       if (summary) {
         summary.replaceChildren();
         [
-          [`${formatCount(totalOpens)}`, "فتحاً مسجلاً للحسابات"],
-          [`${formatCount(totalReviews)}`, "تقييماً منشوراً"],
-          [average, "متوسط التقييم"],
+          [`${formatCount(totalOpens)}`, t("products.totalOpens", "فتحاً مسجلاً للحسابات")],
+          [`${formatCount(totalReviews)}`, t("products.totalReviews", "تقييماً منشوراً")],
+          [average, t("products.averageRating", "متوسط التقييم")],
         ].forEach(([value, label]) => {
           const item = document.createElement("article");
           const strong = document.createElement("strong");
@@ -159,7 +161,7 @@
       }
     } catch (error) {
       console.error("تعذّر تحميل إحصاءات المنتجات:", error);
-      if (summary) summary.textContent = "تعذّر تحميل الإحصاءات الآن.";
+      if (summary) summary.textContent = t("products.statsLoadFailed", "تعذّر تحميل الإحصاءات الآن.");
     }
   }
 

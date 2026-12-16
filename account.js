@@ -1,6 +1,6 @@
 (() => {
+  const t = (key, fallback) => (window.SarhI18n && typeof window.SarhI18n.t === "function") ? window.SarhI18n.t(key, fallback) : (fallback !== undefined ? fallback : key);
   const backendReady = window.SarhStore?.isConfigured() === true;
-  const accountForm = document.getElementById("accountForm");
   const verifyForm = document.getElementById("verifyForm");
   const accountDashboard = document.getElementById("accountDashboard");
   const accountOrders = document.getElementById("accountOrders");
@@ -8,14 +8,11 @@
   const accountStatus = document.getElementById("accountStatus");
   const accountConfigNote = document.getElementById("accountConfigNote");
   const accountAdminLink = document.getElementById("accountAdminLink");
-  const requestButton = document.getElementById("requestOtpBtn");
   const verifyButton = document.getElementById("verifyOtpBtn");
   const signOutButton = document.getElementById("signOutBtn");
   const refreshButton = document.getElementById("refreshAccountBtn");
   const displayName = document.getElementById("accountDisplayName");
   const identityDisplay = document.getElementById("accountIdentityDisplay");
-  const identityInput = document.getElementById("accountIdentity");
-  const usernameInput = document.getElementById("accountUsername");
   let authMethod = "email";
   let currentUser = null;
   let accountLoadGeneration = 0;
@@ -66,7 +63,8 @@
     window.SarhLicensingUI.reset();
     accountDashboard.hidden = true;
     accountAdminLink.hidden = true;
-    accountForm.hidden = false;
+    loginForm.hidden = false;
+    registerForm.hidden = true;
     verifyForm.hidden = true;
   }
 
@@ -299,7 +297,8 @@
 
   async function showSignedInUser(user) {
     currentUser = user;
-    accountForm.hidden = true;
+    loginForm.hidden = true;
+    registerForm.hidden = true;
     verifyForm.hidden = true;
     accountDashboard.hidden = false;
     displayName.textContent = user.email || user.phone || "حسابك";
@@ -312,76 +311,216 @@
     try {
       await loading;
       if (currentUser?.id !== user.id || generation !== accountLoadGeneration) return;
-      setStatus("تم تسجيل الدخول؛ طلباتك وأكوادك محفوظة في هذا الحساب.", "success");
+      setStatus(t("auth.signedIn", "تم تسجيل الدخول؛ طلباتك وأكوادك محفوظة في هذا الحساب."), "success");
     } catch (error) {
       if (currentUser?.id !== user.id || generation !== accountLoadGeneration) return;
       console.error("تعذّر تحميل حساب المتجر:", error);
       accountOrders.replaceChildren();
       appendText(accountOrders, "p", "account-empty", "تعذّر تحميل الطلبات؛ أعد المحاولة لاحقاً.");
-      setStatus(error.message || "تعذّر تحميل بيانات الحساب.", "error");
+      setStatus(error.message || t("auth.loadAccountFailed", "تعذّر تحميل بيانات الحساب."), "error");
     }
   }
 
-  document.querySelectorAll("[data-account-method]").forEach((button) => {
-    button.addEventListener("click", () => {
-      authMethod = button.dataset.accountMethod;
-      document.querySelectorAll("[data-account-method]").forEach((item) =>
-        item.setAttribute("aria-pressed", String(item === button)));
-      const isEmail = authMethod === "email";
-      document.getElementById("accountIdentityLabel").firstChild.textContent =
-        isEmail ? "البريد الإلكتروني" : "رقم الهاتف الدولي";
-      identityInput.type = isEmail ? "email" : "tel";
-      identityInput.autocomplete = isEmail ? "email" : "tel";
-      identityInput.placeholder = isEmail ? "name@example.com" : "+964…";
-      identityInput.value = "";
-    });
-  });
+  const authTabs = document.querySelectorAll("[data-auth-view]");
+  const loginForm = document.getElementById("loginForm");
+  const registerForm = document.getElementById("registerForm");
+  const loginIdentity = document.getElementById("loginIdentity");
+  const loginPassword = document.getElementById("loginPassword");
+  const registerIdentity = document.getElementById("registerIdentity");
+  const registerPassword = document.getElementById("registerPassword");
+  const registerPasswordConfirm = document.getElementById("registerPasswordConfirm");
+  const registerUsername = document.getElementById("registerUsername");
+  const accountOtp = document.getElementById("accountOtp");
+  const verifyHint = document.getElementById("verifyHint");
+  const googleBtn = document.getElementById("googleBtn");
+  const loginBtn = document.getElementById("loginBtn");
+  const registerBtn = document.getElementById("registerBtn");
+  const useOtpLogin = document.getElementById("useOtpLogin");
+  const requestLoginOtpBtn = document.getElementById("requestLoginOtpBtn");
+  const backToIdentity = document.getElementById("backToIdentity");
 
-  document.getElementById("backToIdentity").addEventListener("click", () => {
-    verifyForm.hidden = true;
-    accountForm.hidden = false;
-    setStatus("أدخل بيانات الدخول لطلب رمز جديد.");
-  });
+  let registerMethod = "email";
+  let verificationPurpose = "login";
 
-  accountForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!backendReady) {
-      setStatus("Supabase غير مهيّأ؛ لم تُرسل أي بيانات.", "error");
+  function setMethod(method, scope) {
+    if (scope === "register") {
+      registerMethod = method;
+      document.querySelectorAll("[data-register-method]").forEach((item) =>
+        item.setAttribute("aria-pressed", String(item.dataset.registerMethod === method)));
+      const isEmail = method === "email";
+      document.getElementById("registerIdentityLabel").firstChild.textContent = isEmail ? t("auth.emailLabel", "البريد الإلكتروني") : t("auth.phoneInternational", "رقم الهاتف الدولي");
+      registerIdentity.type = isEmail ? "email" : "tel";
+      registerIdentity.autocomplete = isEmail ? "email" : "tel";
+      registerIdentity.placeholder = isEmail ? "name@example.com" : "+964…";
+      registerIdentity.value = "";
       return;
     }
-    requestButton.disabled = true;
+    authMethod = method;
+    document.querySelectorAll("[data-account-method]").forEach((item) =>
+      item.setAttribute("aria-pressed", String(item.dataset.accountMethod === method)));
+    const isEmail = method === "email";
+    document.getElementById("loginIdentityLabel").firstChild.textContent = isEmail ? t("auth.emailLabel", "البريد الإلكتروني") : t("auth.phoneInternational", "رقم الهاتف الدولي");
+    loginIdentity.type = isEmail ? "email" : "tel";
+    loginIdentity.autocomplete = isEmail ? "email" : "tel";
+    loginIdentity.placeholder = isEmail ? "name@example.com" : "+964…";
+    loginIdentity.value = "";
+  }
+
+  function showView(view) {
+    authTabs.forEach((tab) => tab.setAttribute("aria-pressed", String(tab.dataset.authView === view)));
+    loginForm.hidden = view !== "login";
+    registerForm.hidden = view !== "register";
+    verifyForm.hidden = true;
+    setStatus("");
+  }
+
+  authTabs.forEach((tab) => {
+    tab.addEventListener("click", () => showView(tab.dataset.authView));
+  });
+
+  document.querySelectorAll("[data-account-method]").forEach((button) => {
+    button.addEventListener("click", () => setMethod(button.dataset.accountMethod, "login"));
+  });
+  document.querySelectorAll("[data-register-method]").forEach((button) => {
+    button.addEventListener("click", () => setMethod(button.dataset.registerMethod, "register"));
+  });
+
+  useOtpLogin.addEventListener("change", () => {
+    const useOtp = useOtpLogin.checked;
+    loginPassword.hidden = useOtp;
+    loginPassword.required = !useOtp;
+    requestLoginOtpBtn.hidden = !useOtp;
+    loginBtn.textContent = useOtp ? t("auth.loginSendCode", "دخول (سيُرسل رمز)") : t("auth.loginButton", "دخول");
+  });
+
+  requestLoginOtpBtn.addEventListener("click", async () => {
+    if (!backendReady) {
+      setStatus(t("auth.backendNotReady", "Supabase غير مهيّأ؛ لم تُرسل أي بيانات."), "error");
+      return;
+    }
+    requestLoginOtpBtn.disabled = true;
     try {
-      const result = await window.SarhStore.requestOtp(
-        identityInput.value,
-        usernameInput.value,
-        authMethod,
-      );
-      accountForm.hidden = true;
+      const result = await window.SarhStore.requestOtp(loginIdentity.value, "", authMethod);
+      verificationPurpose = "login";
+      loginForm.hidden = true;
       verifyForm.hidden = false;
-      document.getElementById("accountOtp").focus();
-      setStatus(`أرسلنا رمز تحقق إلى ${result.channel}.`, "success");
+      verifyHint.textContent = t("auth.otpSentTo", "أرسلنا رمز تحقق إلى {channel}.").replace("{channel}", result.channel);
+      accountOtp.focus();
+      setStatus(t("auth.otpSentTo", "أرسلنا رمز تحقق إلى {channel}.").replace("{channel}", result.channel), "success");
     } catch (error) {
-      setStatus(error.message || "تعذّر إرسال رمز التحقق.", "error");
+      setStatus(error.message || t("auth.otpSendFailed", "تعذّر إرسال رمز التحقق."), "error");
     } finally {
-      requestButton.disabled = !backendReady;
+      requestLoginOtpBtn.disabled = !backendReady;
+    }
+  });
+
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!backendReady) {
+      setStatus(t("auth.backendNotReady", "Supabase غير مهيّأ؛ لم تُرسل أي بيانات."), "error");
+      return;
+    }
+    if (useOtpLogin.checked) {
+      requestLoginOtpBtn.click();
+      return;
+    }
+    loginBtn.disabled = true;
+    try {
+      const user = await window.SarhStore.signInWithPassword(loginIdentity.value, loginPassword.value, authMethod);
+      await showSignedInUser(user);
+      if (returnTo === "index.html") location.replace("index.html");
+    } catch (error) {
+      setStatus(error.message || t("auth.loginFailed", "تعذّر تسجيل الدخول."), "error");
+    } finally {
+      loginBtn.disabled = !backendReady;
+    }
+  });
+
+  registerForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!backendReady) {
+      setStatus(t("auth.backendNotReady", "Supabase غير مهيّأ؛ لم تُرسل أي بيانات."), "error");
+      return;
+    }
+    if (registerPassword.value !== registerPasswordConfirm.value) {
+      setStatus(t("auth.passwordMismatch", "كلمتا المرور غير متطابقتين."), "error");
+      return;
+    }
+    registerBtn.disabled = true;
+    try {
+      const result = await window.SarhStore.signUpWithPassword(
+        registerIdentity.value,
+        registerPassword.value,
+        registerUsername.value,
+        registerMethod,
+      );
+      if (result.needsVerification) {
+        verificationPurpose = "signup";
+        registerForm.hidden = true;
+        verifyForm.hidden = false;
+        verifyHint.textContent = t("auth.activationSentTo", "أرسلنا رمز تفعيل إلى {channel}.").replace("{channel}", result.channel);
+        accountOtp.focus();
+        setStatus(t("auth.activationSentTo", "أرسلنا رمز تفعيل إلى {channel}.").replace("{channel}", result.channel), "success");
+      } else if (result.user) {
+        await showSignedInUser(result.user);
+        if (returnTo === "index.html") location.replace("index.html");
+      }
+    } catch (error) {
+      setStatus(error.message || t("auth.registerFailed", "تعذّر إنشاء الحساب."), "error");
+    } finally {
+      registerBtn.disabled = !backendReady;
     }
   });
 
   verifyForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (!backendReady) {
+      setStatus(t("auth.backendNotReady", "Supabase غير مهيّأ؛ لم تُرسل أي بيانات."), "error");
+      return;
+    }
     verifyButton.disabled = true;
     try {
-      const user = await window.SarhStore.verifyOtp(document.getElementById("accountOtp").value);
+      const code = accountOtp.value;
+      const user = verificationPurpose === "signup"
+        ? await window.SarhStore.verifySignup(code)
+        : await window.SarhStore.verifyOtp(code);
       await showSignedInUser(user);
-      if (returnTo === "index.html") {
-        location.replace("index.html");
-      }
+      if (returnTo === "index.html") location.replace("index.html");
     } catch (error) {
-      setStatus(error.message || "تعذّر تأكيد رمز الدخول.", "error");
+      setStatus(error.message || t("auth.verifyFailed", "تعذّر تأكيد الرمز."), "error");
     } finally {
       verifyButton.disabled = false;
     }
   });
+
+  backToIdentity.addEventListener("click", () => {
+    verifyForm.hidden = true;
+    showView("login");
+    setStatus(t("auth.enterCredentialsForNewCode", "أدخل بيانات الدخول لطلب رمز جديد."));
+  });
+
+  googleBtn.addEventListener("click", async () => {
+    if (!backendReady) {
+      setStatus(t("auth.backendNotReady", "Supabase غير مهيّأ؛ لم تُرسل أي بيانات."), "error");
+      return;
+    }
+    googleBtn.disabled = true;
+    try {
+      await window.SarhStore.signInWithGoogle();
+    } catch (error) {
+      setStatus(error.message || t("auth.googleFailed", "تعذّر الدخول عبر Google."), "error");
+      googleBtn.disabled = false;
+    }
+  });
+
+  const originalShowSignedOut = showSignedOut;
+  showSignedOut = function patchedShowSignedOut() {
+    originalShowSignedOut();
+    loginForm.hidden = false;
+    registerForm.hidden = true;
+    verifyForm.hidden = true;
+    setStatus("");
+  };
 
   signOutButton.addEventListener("click", async () => {
     signOutButton.disabled = true;
@@ -392,10 +531,11 @@
       window.SarhLicensingUI.reset();
       accountOrders.replaceChildren();
       accountDashboard.hidden = true;
-      accountForm.hidden = false;
+      loginForm.hidden = false;
+      registerForm.hidden = true;
       verifyForm.hidden = true;
       accountAdminLink.hidden = true;
-      setStatus("تم تسجيل الخروج.", "success");
+      setStatus(t("auth.signedOut", "تم تسجيل الخروج."), "success");
     } catch (error) {
       setStatus(error.message || "تعذّر تسجيل الخروج.", "error");
     } finally {
@@ -416,19 +556,38 @@
     }
   });
 
+  const themeSelect = document.getElementById("themeSelect");
+  const langSelect = document.getElementById("langSelect");
+  const savePrefs = document.getElementById("savePrefs");
+  const resetPrefs = document.getElementById("resetPrefs");
+  if (themeSelect && window.SarhPrefs) themeSelect.value = window.SarhPrefs.getTheme();
+  if (langSelect && window.SarhPrefs) langSelect.value = window.SarhPrefs.getLang();
+  savePrefs?.addEventListener("click", () => {
+    if (!window.SarhPrefs) return;
+    window.SarhPrefs.setTheme(themeSelect.value);
+    window.SarhPrefs.setLang(langSelect.value);
+  });
+  resetPrefs?.addEventListener("click", () => {
+    if (window.SarhPrefs) window.SarhPrefs.reset();
+  });
+
   if (!backendReady) {
     accountConfigNote.hidden = false;
-    requestButton.disabled = true;
-    setStatus("أكمل إعداد Supabase قبل تفعيل التسجيل الحقيقي؛ لم تُرسل أي بيانات.");
+    loginBtn.disabled = true;
+    registerBtn.disabled = true;
+    googleBtn.disabled = true;
+    setStatus(t("auth.setupSupabase", "أكمل إعداد Supabase قبل تفعيل التسجيل الحقيقي؛ لم تُرسل أي بيانات."));
   } else {
-    requestButton.disabled = false;
+    loginBtn.disabled = false;
+    registerBtn.disabled = false;
+    googleBtn.disabled = false;
     window.addEventListener("sarh:session-expired", () => {
       showSignedOut();
-      setStatus("انتهت الجلسة أو أُبطلت. سجّل الدخول مجدداً.", "error");
+      setStatus(t("auth.sessionExpired", "انتهت الجلسة أو أُبطلت. سجّل الدخول مجدداً."), "error");
     });
     window.addEventListener("sarh:session-cleanup-failed", () => {
       showSignedOut();
-      setStatus("تعذر إنهاء الجلسة محلياً؛ أعد تحميل الصفحة وسجّل الدخول مجدداً.", "error");
+      setStatus(t("auth.sessionCleanupFailed", "تعذر إنهاء الجلسة محلياً؛ أعد تحميل الصفحة وسجّل الدخول مجدداً."), "error");
     });
     window.SarhStore.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
@@ -448,7 +607,7 @@
       })
       .catch((error) => {
         console.error("تعذّر استعادة جلسة حساب المتجر:", error);
-        setStatus(error.message || "تعذّر استعادة الجلسة؛ سجّل الدخول مجدداً.", "error");
+        setStatus(error.message || t("auth.restoreSessionFailed", "تعذّر استعادة الجلسة؛ سجّل الدخول مجدداً."), "error");
       });
   }
 })();

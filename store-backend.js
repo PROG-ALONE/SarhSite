@@ -21,6 +21,15 @@
     throw new Error("تعذّر إزالة جلسة الدخول القديمة؛ أعد تحميل الصفحة أو سجّل الدخول مجدداً.");
   }
 
+  function t(key, fallback) {
+    try {
+      if (window && window.SarhI18n && typeof window.SarhI18n.t === "function") {
+        return window.SarhI18n.t(key, fallback);
+      }
+    } catch (error) {}
+    return fallback !== undefined ? fallback : key;
+  }
+
   function isConfigured() {
     if (typeof config.supabaseUrl !== "string" || typeof config.supabaseAnonKey !== "string") {
       return false;
@@ -86,7 +95,7 @@
   }
 
   function client() {
-    if (!supabase) throw new Error("ربط Supabase غير مهيّأ بعد؛ لم تُرسل أي بيانات.");
+    if (!supabase) throw new Error(t("auth.supabaseNotReady", "ربط Supabase غير مهيّأ بعد؛ لم تُرسل أي بيانات."));
     return supabase;
   }
 
@@ -115,7 +124,7 @@
   }
 
   async function withAuthOperation(operation) {
-    if (authOperationInProgress) throw new Error("انتظر حتى تكتمل عملية الدخول الحالية.");
+    if (authOperationInProgress) throw new Error(t("auth.waitCurrentAuth", "انتظر حتى تكتمل عملية الدخول الحالية."));
     authOperationInProgress = true;
     try {
       return await operation();
@@ -133,14 +142,14 @@
     const value = String(identity || "").trim();
     const name = String(username || "").trim();
     if (name && (name.length < 2 || name.length > 60)) {
-      throw new Error("الاسم اختياري، أو اكتب حرفين إلى 60 حرفاً.");
+      throw new Error(t("auth.nameLength", "الاسم اختياري، أو اكتب حرفين إلى 60 حرفاً."));
     }
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
     const isPhone = /^\+[1-9]\d{7,14}$/.test(value);
-    if (method === "email" && !isEmail) throw new Error("أدخل بريداً إلكترونياً صحيحاً.");
-    if (method === "phone" && !isPhone) throw new Error("أدخل رقماً دولياً بصيغة +964…");
+    if (method === "email" && !isEmail) throw new Error(t("auth.invalidEmail", "أدخل بريداً إلكترونياً صحيحاً."));
+    if (method === "phone" && !isPhone) throw new Error(t("auth.invalidPhone", "أدخل رقماً دولياً بصيغة +964…"));
     if (!["email", "phone"].includes(method) && !isEmail && !isPhone) {
-      throw new Error("أدخل بريداً صحيحاً أو رقماً دولياً بصيغة +964…");
+      throw new Error(t("auth.invalidIdentity", "أدخل بريداً صحيحاً أو رقماً دولياً بصيغة +964…"));
     }
 
     const { error } = await client().auth.signInWithOtp({
@@ -152,7 +161,7 @@
     });
     if (error) throw error;
     pendingAuth = { isEmail, identity: value, username: name };
-    return { channel: isEmail ? "البريد الإلكتروني" : "الهاتف" };
+    return { channel: isEmail ? t("auth.emailChannel", "البريد الإلكتروني") : t("auth.phoneChannel", "الهاتف") };
   }
 
   async function saveProfile(user, username) {
@@ -167,9 +176,9 @@
   }
 
   async function verifyOtpUnlocked(code) {
-    if (!pendingAuth) throw new Error("اطلب رمز تحقق جديداً أولاً.");
+    if (!pendingAuth) throw new Error(t("auth.requestOtpFirst", "اطلب رمز تحقق جديداً أولاً."));
     const token = String(code || "").trim();
-    if (!/^\d{6,8}$/.test(token)) throw new Error("أدخل رمز التحقق كما وصلك.");
+    if (!/^\d{6,8}$/.test(token)) throw new Error(t("auth.enterOtpAsReceived", "أدخل رمز التحقق كما وصلك."));
     const attempt = pendingAuth;
     const { data, error } = await client().auth.verifyOtp({
       [attempt.isEmail ? "email" : "phone"]: attempt.identity,
@@ -178,7 +187,7 @@
     });
     if (error) throw error;
     if (!data.user || !data.session) {
-      throw new Error("استجابة الدخول غير مكتملة. أعد طلب رمز تحقق جديد.");
+      throw new Error(t("auth.incompleteLoginResponse", "استجابة الدخول غير مكتملة. أعد طلب رمز تحقق جديد."));
     }
 
     const username = attempt.username;
@@ -188,9 +197,9 @@
     } catch (error) {
       const { error: signOutError } = await client().auth.signOut();
       if (signOutError) {
-        throw new Error(`تعذّر حفظ الحساب أو إنهاء الجلسة: ${error.message}; ${signOutError.message}`);
+        throw new Error(`${t("auth.saveAccountOrSignOutFailed", "تعذّر حفظ الحساب أو إنهاء الجلسة:")} ${error.message}; ${signOutError.message}`);
       }
-      throw new Error(`تعذّر إكمال التسجيل وحفظ اسم المستخدم: ${error.message}`);
+      throw new Error(`${t("auth.completeSignupFailed", "تعذّر إكمال التسجيل وحفظ اسم المستخدم:")} ${error.message}`);
     }
     return data.user;
   }
@@ -220,6 +229,88 @@
     });
   }
 
+  async function signUpWithPassword(identity, password, username = "", method = "") {
+    return withAuthOperation(async () => {
+      pendingAuth = null;
+      const value = String(identity || "").trim();
+      const secret = String(password || "");
+      const name = String(username || "").trim();
+      if (secret.length < 8) throw new Error(t("auth.passwordMinLength", "كلمة المرور يجب أن تكون 8 أحرف على الأقل."));
+      if (name && (name.length < 2 || name.length > 60)) throw new Error(t("auth.nameLength", "الاسم اختياري، أو اكتب حرفين إلى 60 حرفاً."));
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+      const isPhone = /^\+[1-9]\d{7,14}$/.test(value);
+      if (method === "email" && !isEmail) throw new Error(t("auth.invalidEmail", "أدخل بريداً إلكترونياً صحيحاً."));
+      if (method === "phone" && !isPhone) throw new Error(t("auth.invalidPhone", "أدخل رقماً دولياً بصيغة +964…"));
+      if (![ "email", "phone" ].includes(method) && !isEmail && !isPhone) throw new Error(t("auth.invalidIdentity", "أدخل بريداً صحيحاً أو رقماً دولياً بصيغة +964…"));
+
+      const payload = { password: secret, options: { data: name ? { username: name } : {} } };
+      payload[isEmail ? "email" : "phone"] = value;
+      const { data, error } = await client().auth.signUp(payload);
+      if (error) throw error;
+      if (data.session && data.user) {
+        if (name) await saveProfile(data.user, name);
+        return { user: data.user, needsVerification: false };
+      }
+      pendingAuth = { isEmail, identity: value, username: name, purpose: "signup" };
+      return { user: data.user || null, needsVerification: true, channel: isEmail ? "البريد الإلكتروني" : "الهاتف" };
+    });
+  }
+
+  async function signInWithPassword(identity, password, method = "") {
+    return withAuthOperation(async () => {
+      pendingAuth = null;
+      const value = String(identity || "").trim();
+      const secret = String(password || "");
+      if (!secret) throw new Error(t("auth.enterPassword", "أدخل كلمة المرور."));
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+      const isPhone = /^\+[1-9]\d{7,14}$/.test(value);
+      if (method === "email" && !isEmail) throw new Error(t("auth.invalidEmail", "أدخل بريداً إلكترونياً صحيحاً."));
+      if (method === "phone" && !isPhone) throw new Error(t("auth.invalidPhone", "أدخل رقماً دولياً بصيغة +964…"));
+      if (![ "email", "phone" ].includes(method) && !isEmail && !isPhone) throw new Error(t("auth.invalidIdentity", "أدخل بريداً صحيحاً أو رقماً دولياً بصيغة +964…"));
+
+      const payload = { password: secret };
+      payload[isEmail ? "email" : "phone"] = value;
+      const { data, error } = await client().auth.signInWithPassword(payload);
+      if (error) throw error;
+      if (!data.user || !data.session) throw new Error(t("auth.incompleteSignInResponse", "استجابة الدخول غير مكتملة. أعد المحاولة."));
+      return data.user;
+    });
+  }
+
+  async function signInWithGoogle() {
+    return withAuthOperation(async () => {
+      const { data, error } = await client().auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.href },
+      });
+      if (error) throw error;
+      return data;
+    });
+  }
+
+  async function verifySignup(code) {
+    return withAuthOperation(async () => {
+      if (!pendingAuth || pendingAuth.purpose !== "signup") throw new Error(t("auth.startSignupFirst", "ابدأ التسجيل أولاً."));
+      const attempt = pendingAuth;
+      const token = String(code || "").trim();
+      if (!/^\d{6,8}$/.test(token)) throw new Error(t("auth.enterActivationCode", "أدخل رمز التفعيل كما وصلك."));
+      const { data, error } = await client().auth.verifyOtp({
+        [attempt.isEmail ? "email" : "phone"]: attempt.identity,
+        token,
+        type: attempt.isEmail ? "signup" : "sms",
+      });
+      if (error) throw error;
+      if (!data.user || !data.session) throw new Error(t("auth.incompleteActivationResponse", "استجابة التفعيل غير مكتملة. أعد طلب رمز جديد."));
+      const username = attempt.username;
+      pendingAuth = null;
+      if (username) {
+        try { await saveProfile(data.user, username); }
+        catch (error) { console.error(t("auth.saveUsernameFailed", "تعذّر حفظ اسم المستخدم:"), error); }
+      }
+      return data.user;
+    });
+  }
+
   async function validateCoupon(code, productSlugs) {
     const value = String(code || "").trim();
     if (!value) throw new Error("اكتب كود الخصم أولاً.");
@@ -234,7 +325,7 @@
     if (requireSignIn) {
       const { data, error } = await api.auth.getSession();
       if (error) throw error;
-      if (!data.session) throw new Error("سجّل الدخول أولاً.");
+      if (!data.session) throw new Error(t("auth.signInFirst", "سجّل الدخول أولاً."));
     }
     const { data, error } = await api.rpc(name, payload);
     if (error) throw error;
@@ -245,7 +336,7 @@
     const api = client();
     const { data: sessionData, error: sessionError } = await api.auth.getSession();
     if (sessionError) throw sessionError;
-    if (!sessionData.session) throw new Error("سجّل الدخول أولاً.");
+    if (!sessionData.session) throw new Error(t("auth.signInFirst", "سجّل الدخول أولاً."));
     const { data, error } = await api.functions.invoke(name, { body: payload });
     if (!error) return data;
     if (error.name === "FunctionsFetchError") {
@@ -515,6 +606,10 @@
     getProductUrl,
     requestOtp,
     verifyOtp,
+    signUpWithPassword,
+    signInWithPassword,
+    signInWithGoogle,
+    verifySignup,
     currentUser,
     signOut,
     onAuthStateChange,

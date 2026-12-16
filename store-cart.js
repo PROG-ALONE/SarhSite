@@ -1,4 +1,5 @@
 (() => {
+  const t = (key, fallback) => (window.SarhI18n && typeof window.SarhI18n.t === "function") ? window.SarhI18n.t(key, fallback) : (fallback !== undefined ? fallback : key);
   const prices = { khizana: 45000, dhura: 35000, darb: 40000, mihwer: 17500, myschool: 25000 };
   const bundlePrice = 115000;
   const productSlugs = Object.keys(prices);
@@ -47,21 +48,21 @@
     checkoutButton.disabled = !hasProducts || !signedInUser || !paymentReady;
     loginLink.hidden = !hasProducts || Boolean(signedInUser);
     if (headerAccountLink) {
-      headerAccountLink.textContent = signedInUser ? "حسابي" : "تسجيل أو دخول";
+      headerAccountLink.textContent = signedInUser ? t("cart.myAccount", "حسابي") : t("cart.login", "تسجيل أو دخول");
     }
 
-    if (!hasProducts) checkoutButton.textContent = "اختر منتجاً للمتابعة";
-    else if (!backendReady) checkoutButton.textContent = "الدفع غير مهيّأ";
-    else if (!signedInUser) checkoutButton.textContent = "سجّل الدخول للشراء";
-    else if (!paymentReady) checkoutButton.textContent = "الدفع عبر Wayl قيد الإعداد";
-    else checkoutButton.textContent = "المتابعة إلى الدفع عبر Wayl";
+    if (!hasProducts) checkoutButton.textContent = t("cart.chooseProduct", "اختر منتجاً للمتابعة");
+    else if (!backendReady) checkoutButton.textContent = t("cart.paymentNotConfigured", "الدفع غير مهيّأ");
+    else if (!signedInUser) checkoutButton.textContent = t("cart.signInToBuy", "سجّل الدخول للشراء");
+    else if (!paymentReady) checkoutButton.textContent = t("cart.waylPending", "الدفع عبر Wayl قيد الإعداد");
+    else checkoutButton.textContent = t("cart.proceedToWayl", "المتابعة إلى الدفع عبر Wayl");
 
     if (hasProducts && !backendReady) {
-      checkoutStatus.textContent = "ربط Supabase لم يكتمل؛ لن تُرسل بيانات الشراء.";
+      checkoutStatus.textContent = t("cart.supabaseIncomplete", "ربط Supabase لم يكتمل؛ لن تُرسل بيانات الشراء.");
     } else if (hasProducts && !signedInUser) {
-      checkoutStatus.textContent = "سجّل الدخول أولاً لحفظ الطلب في حسابك.";
+      checkoutStatus.textContent = t("cart.signInFirstToSaveOrder", "سجّل الدخول أولاً لحفظ الطلب في حسابك.");
     } else if (hasProducts && !paymentReady) {
-      checkoutStatus.textContent = "سيُفتح الدفع بعد اختبار Wayl وإعداد الخادم.";
+      checkoutStatus.textContent = t("cart.paymentAfterWayl", "سيُفتح الدفع بعد اختبار Wayl وإعداد الخادم.");
     } else {
       checkoutStatus.textContent = "";
     }
@@ -85,13 +86,13 @@
     const total = couponApplies ? activeCoupon.total_iqd : baseTotal;
     cartBar.hidden = cartDismissed;
     cartReopenButton.hidden = !cartDismissed;
-    countElement.textContent = `المحدد: ${selected.length} من ${productSlugs.length}`;
+    countElement.textContent = t("cart.selectedCount", "المحدد: {n} من {total}").replace("{n}", selected.length).replace("{total}", productSlugs.length);
     cartReopenCount.textContent = String(selected.length);
-    cartReopenButton.setAttribute("aria-label", `عرض السلة، ${selected.length} ${selected.length === 1 ? "منتج" : "منتجات"}`);
+    cartReopenButton.setAttribute("aria-label", t("cart.reopenAriaDynamic", "عرض السلة، {n} {unit}").replace("{n}", selected.length).replace("{unit}", selected.length === 1 ? t("cart.productSingular", "منتج") : t("cart.productPlural", "منتجات")));
     totalElement.textContent = formatMoney(total);
     offerElement.textContent = couponApplies
-      ? `${selected.length === productSlugs.length ? "سعر الباقة للأنظمة الخمسة · " : ""}الخصم ${formatMoney(activeCoupon.discount_iqd)}`
-      : selected.length === productSlugs.length ? "سعر الباقة للأنظمة الخمسة" : "";
+      ? `${selected.length === productSlugs.length ? t("cart.bundlePriceLabel", "سعر الباقة للأنظمة الخمسة · ") : ""}${t("cart.discountLabel", "الخصم")} ${formatMoney(activeCoupon.discount_iqd)}`
+      : selected.length === productSlugs.length ? t("cart.bundlePriceLabelShort", "سعر الباقة للأنظمة الخمسة") : "";
     updateCheckout();
     updateCartPadding();
   }
@@ -108,7 +109,7 @@
       if (!Array.isArray(saved)) return;
       boxes.forEach((box) => { box.checked = !box.disabled && saved.includes(box.dataset.product); });
     } catch (error) {
-      console.error("تعذّرت استعادة السلة:", error);
+      console.error(t("cart.restoreCartFailed", "تعذّرت استعادة السلة:"), error);
       sessionStorage.removeItem("sarh-cart-selection");
     }
   }
@@ -118,8 +119,8 @@
     activeCoupon = null;
     sessionStorage.setItem("sarh-cart-selection", JSON.stringify(selectedProducts()));
     couponStatus.textContent = couponInput.value
-      ? "تغيّر الاختيار؛ أعد التحقق من الكود."
-      : backendReady ? "" : "تحقق الخصم غير متاح حتى تهيئة Supabase.";
+            ? t("cart.selectionChanged", " تغيّر الاختيار؛ أعد التحقق من الكود.")
+      : backendReady ? "" : t("cart.couponUnavailable", "تحقق الخصم غير متاح حتى تهيئة Supabase.");
     couponStatus.dataset.state = "";
     render();
   }));
@@ -136,24 +137,24 @@
   couponButton.addEventListener("click", async () => {
     const selected = selectedProducts();
     if (!selected.length) {
-      couponStatus.textContent = "اختر منتجاً واحداً على الأقل.";
+      couponStatus.textContent = t("cart.chooseAtLeastOne", "اختر منتجاً واحداً على الأقل.");
       couponStatus.dataset.state = "error";
       return;
     }
     if (!backendReady) {
-      couponStatus.textContent = "تحقق الخصم غير متاح حتى تهيئة Supabase.";
+      couponStatus.textContent = t("cart.couponUnavailable", "تحقق الخصم غير متاح حتى تهيئة Supabase.");
       couponStatus.dataset.state = "error";
       return;
     }
     couponButton.disabled = true;
-    couponStatus.textContent = "جارٍ التحقق من الكود في المتجر…";
+          couponStatus.textContent = t("cart.verifyingCoupon", "جارٍ التحقق من الكود في المتجر…");
     couponStatus.dataset.state = "";
     try {
       const selectedForCoupon = couponProductSlugs(selected).sort();
       const result = await window.SarhStore.validateCoupon(couponInput.value, selectedForCoupon);
       if (!result?.valid) {
         activeCoupon = null;
-        couponStatus.textContent = result?.message || "هذا الكود غير صالح.";
+        couponStatus.textContent = result?.message || t("cart.invalidCoupon", "هذا الكود غير صالح.");
         couponStatus.dataset.state = "error";
         render();
         return;
@@ -165,15 +166,15 @@
           result.subtotal_iqd !== expectedSubtotal ||
           result.discount_iqd < 0 ||
           result.total_iqd !== result.subtotal_iqd - result.discount_iqd) {
-        throw new Error("أسعار السلة لا تطابق بيانات المتجر؛ أعد تحميل الصفحة.");
+        throw new Error(t("cart.priceMismatch", "أسعار السلة لا تطابق بيانات المتجر؛ أعد تحميل الصفحة."));
       }
       activeCoupon = { ...result, productKey: selectedForCoupon.join(",") };
-      couponStatus.textContent = `تم التحقق من ${result.code} · الخصم ${formatMoney(result.discount_iqd)}.`;
+      couponStatus.textContent = `${t("cart.couponVerified", "تم التحقق من")} ${result.code} · ${t("cart.discountLabel", "الخصم")} ${formatMoney(result.discount_iqd)}.`;
       couponStatus.dataset.state = "success";
       render();
     } catch (error) {
       activeCoupon = null;
-      couponStatus.textContent = error.message || "تعذّر التحقق من كود الخصم.";
+      couponStatus.textContent = error.message || t("cart.couponVerifyFailed", "تعذّر التحقق من كود الخصم.");
       couponStatus.dataset.state = "error";
       render();
     } finally {
@@ -187,13 +188,13 @@
       return;
     }
     if (!window.SarhStore?.isCheckoutEnabled()) {
-      checkoutStatus.textContent = "الدفع مغلق حتى إعداد Wayl والتحقق من تجربة كاملة.";
+      checkoutStatus.textContent = t("cart.paymentClosed", "الدفع مغلق حتى إعداد Wayl والتحقق من تجربة كاملة.");
       return;
     }
     const selected = selectedProducts();
     if (!selected.length) return;
     checkoutButton.disabled = true;
-    checkoutButton.textContent = "جارٍ إنشاء رابط دفع آمن…";
+          checkoutButton.textContent = t("cart.creatingPaymentLink", "جارٍ إنشاء رابط دفع آمن…");
     selected.forEach((slug) => {
       window.SarhStore.recordProductInteraction(slug, "checkout_click", "checkout")
         .catch((error) => console.error("تعذّر تسجيل تفاعل الشراء:", error));
@@ -207,7 +208,7 @@
       const order = await window.SarhStore.createCheckout(selected, couponInput.value, idempotencyKey);
       const checkoutUrl = new URL(order.checkoutUrl);
       if (checkoutUrl.protocol !== "https:" || checkoutUrl.hostname !== "checkout.thewayl.com") {
-        throw new Error("استلم المتجر رابط دفع غير موثوق ولم يفتحه.");
+        throw new Error(t("cart.untrustedPaymentLink", "استلم المتجر رابط دفع غير موثوق ولم يفتحه."));
       }
       sessionStorage.removeItem("sarh-cart-selection");
       location.assign(checkoutUrl.href);
@@ -216,7 +217,7 @@
       if (/انتهت صلاحية رابط الدفع|انتهت صلاحية جلسة الدفع/.test(error.message || "")) {
         sessionStorage.removeItem("sarh-checkout-request");
       }
-      checkoutStatus.textContent = error.message || "تعذّر إنشاء رابط الدفع.";
+      checkoutStatus.textContent = error.message || t("cart.createPaymentFailed", "تعذّر إنشاء رابط الدفع.");
       updateCheckout();
     }
   });

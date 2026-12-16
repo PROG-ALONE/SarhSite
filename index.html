@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f5f0">
-  <title>صَرح — برامج عربية تعمل بلا إنترنت</title>
-  <meta name="description" content="صَرح: تطبيقات عربية عملية للمال والدراسة وتنظيم اليوم. تجربة 48 ساعة، دفعة واحدة، وبيانات تبقى على جهازك.">
+  <title data-i18n-title="index.title">صَرح — برامج عربية تعمل بلا إنترنت</title>
+  <meta name="description" data-i18n-meta="index.description" content="صَرح: تطبيقات عربية عملية للمال والدراسة وتنظيم اليوم. تجربة 48 ساعة، دفعة واحدة، وبيانات تبقى على جهازك.">
   <meta property="og:title" content="صَرح — برامج عربية تعمل بلا إنترنت">
   <meta property="og:description" content="تطبيقات عربية عملية. تجربة 48 ساعة. دفعة واحدة.">
   <meta property="og:image" content="sarh-identity-v14/banner-site-1920x380.png">
+  <script src="theme-mode.js"></script>
+  <script src="i18n.js"></script>
   <link rel="icon" href="sarh-identity-v14/profile-1080x1080.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,6 +33,25 @@
       --shadow-2:0 30px 70px rgba(18,22,28,.18);
       --ease:cubic-bezier(.22,.8,.22,1);
       --font:"Alexandria",system-ui,-apple-system,"Segoe UI",sans-serif;
+    }
+    :root[data-theme=dark]{
+      color-scheme:dark;
+    }
+    :root[data-theme=dark] .nav{background:rgba(15,19,26,.82)}
+    :root[data-theme=dark] .nav.scrolled{background:rgba(15,19,26,.94);border-bottom-color:var(--line)}
+    :root[data-theme=dark]{
+      --paper:#0f131a;
+      --paper-2:#161b22;
+      --card:#1c2230;
+      --ink:#f2f5f9;
+      --ink-2:#c9d1dc;
+      --muted:#9aa4b2;
+      --line:#2a3240;
+      --accent:#3dd9b6;
+      --accent-2:#2bb89a;
+      --accent-soft:rgba(61,217,182,.14);
+      --shadow-1:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+      --shadow-2:0 30px 70px rgba(0,0,0,.45);
     }
     *{box-sizing:border-box}
     html{scroll-behavior:smooth}
@@ -242,22 +263,24 @@
   </style>
 </head>
 <body>
-  <a class="skip" href="#products">تجاوز إلى المنتجات</a>
+  <a class="skip" href="#products" data-i18n="nav.skipToProducts">تجاوز إلى المنتجات</a>
 
   <header class="nav" id="topnav">
     <div class="wrap nav-in">
-      <a class="brand" href="index.html" aria-label="صَرح — الصفحة الرئيسية">
+      <a class="brand" href="index.html" aria-label="صَرح — الصفحة الرئيسية" data-i18n-aria="nav.homeAria">
         <img src="sarh-identity-v14/logo-1200x1200.png" alt="">
         <span><b>صَرح</b><small>SARH</small></span>
       </a>
-      <nav class="nav-links" aria-label="التنقل الرئيسي">
-        <a href="#products">المنتجات</a>
-        <a href="#how">كيف يعمل</a>
-        <a href="#faq">الأسئلة</a>
+      <nav class="nav-links" aria-label="التنقل الرئيسي" data-i18n-aria="nav.mainNavAria">
+        <a href="#products" data-i18n="nav.products">المنتجات</a>
+        <a href="#how" data-i18n="nav.howItWorks">كيف يعمل</a>
+        <a href="#faq" data-i18n="nav.faq">الأسئلة</a>
       </nav>
       <div class="nav-cta">
-        <a class="account-link header-account-link" href="account.html">تسجيل أو دخول</a>
-        <a class="btn btn-primary btn-sm" href="#products">ابدأ الآن</a>
+        <button class="btn btn-ghost btn-sm" id="themeToggle" type="button" aria-label="Theme" data-i18n-aria="nav.themeAria">Theme</button>
+        <button class="btn btn-ghost btn-sm" id="langToggle" type="button" aria-label="Language" data-i18n-aria="nav.langAria">AR/EN</button>
+        <a class="account-link header-account-link" href="account.html" data-i18n="nav.account">تسجيل أو دخول</a>
+        <a class="btn btn-primary btn-sm" href="#products" data-i18n="nav.startNow">ابدأ الآن</a>
       </div>
     </div>
   </header>
@@ -267,19 +290,19 @@
     <section class="hero" aria-labelledby="heroTitle">
       <div class="wrap hero-in">
         <div>
-          <span class="eyebrow reveal"><i></i>منصة عربية مستقلة</span>
-          <h1 id="heroTitle" class="reveal">برامج عربية.<br>تعمل <em>بلا إنترنت</em>.</h1>
-          <p class="lead reveal">خمسة تطبيقات عملية للمال والدراسة وتنظيم اليوم. جرّب 48 ساعة، ثم ادفع مرة واحدة.</p>
+          <span class="eyebrow reveal" data-i18n="hero.eyebrow"><i></i>منصة عربية مستقلة</span>
+          <h1 id="heroTitle" class="reveal" data-i18n-html="hero.title">برامج عربية.<br>تعمل <em>بلا إنترنت</em>.</h1>
+          <p class="lead reveal" data-i18n="hero.lead">خمسة تطبيقات عملية للمال والدراسة وتنظيم اليوم. جرّب 48 ساعة، ثم ادفع مرة واحدة.</p>
           <div class="hero-cta reveal">
-            <a class="btn btn-accent" href="#products">استعرض التطبيقات
+            <a class="btn btn-accent" href="#products"><span data-i18n="hero.browseApps">استعرض التطبيقات</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
             </a>
-            <a class="btn btn-ghost" href="#how">كيف يعمل؟</a>
+            <a class="btn btn-ghost" href="#how" data-i18n="hero.howItWorks">كيف يعمل؟</a>
           </div>
           <div class="chips reveal">
-            <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l2.4 6.9H21l-5.4 4.1 2 7-5.6-4.2L6.4 20l2-7L3 8.9h6.6z"/></svg>تجربة 48 ساعة</span>
-            <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>دفعة واحدة</span>
-            <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>بياناتك على جهازك</span>
+            <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l2.4 6.9H21l-5.4 4.1 2 7-5.6-4.2L6.4 20l2-7L3 8.9h6.6z"/></svg><span data-i18n="hero.chipTrial">تجربة 48 ساعة</span></span>
+            <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span data-i18n="hero.chipOneTime">دفعة واحدة</span></span>
+            <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg><span data-i18n="hero.chipOffline">بياناتك على جهازك</span></span>
           </div>
         </div>
         <div class="stage reveal" aria-hidden="true">
@@ -287,8 +310,8 @@
           <div class="float f-back2"><img src="images/apps/myschool-home.jpg" alt=""></div>
           <div class="float f-back1"><img src="images/apps/captured/mihwer/today.png" alt=""></div>
           <div class="float f-main" id="stageMain"><img src="images/apps/captured/khizana/home-simple.png" alt=""></div>
-          <span class="f-tag t1"><i></i>خِزانة</span>
-          <span class="f-tag t2"><i></i>يعمل دون اتصال</span>
+          <span class="f-tag t1"><i></i><span data-i18n="hero.tagKhizana">خِزانة</span></span>
+          <span class="f-tag t2"><i></i><span data-i18n="hero.tagOffline">يعمل دون اتصال</span></span>
         </div>
       </div>
     </section>
@@ -298,40 +321,40 @@
       <div class="wrap">
         <div class="sec-head reveal">
           <div>
-            <p class="kicker">المنتجات</p>
-            <h2 id="productsTitle">اختر ما تحتاجه</h2>
+            <p class="kicker" data-i18n="products.kicker">المنتجات</p>
+            <h2 id="productsTitle" data-i18n="products.title">اختر ما تحتاجه</h2>
           </div>
-          <div class="filter-tabs product-filter-tabs" role="tablist" aria-label="تصفية المنتجات">
-            <button type="button" role="tab" data-product-filter="all" aria-selected="true">الكل</button>
-            <button type="button" role="tab" data-product-filter="finance" aria-selected="false">المال</button>
-            <button type="button" role="tab" data-product-filter="learning" aria-selected="false">التعلّم</button>
-            <button type="button" role="tab" data-product-filter="study" aria-selected="false">الدراسة</button>
-            <button type="button" role="tab" data-product-filter="planning" aria-selected="false">تنظيم اليوم</button>
+          <div class="filter-tabs product-filter-tabs" role="tablist" aria-label="تصفية المنتجات" data-i18n-aria="products.filterAria">
+            <button type="button" role="tab" data-product-filter="all" aria-selected="true" data-i18n="products.filterAll">الكل</button>
+            <button type="button" role="tab" data-product-filter="finance" aria-selected="false" data-i18n="products.filterFinance">المال</button>
+            <button type="button" role="tab" data-product-filter="learning" aria-selected="false" data-i18n="products.filterLearning">التعلّم</button>
+            <button type="button" role="tab" data-product-filter="study" aria-selected="false" data-i18n="products.filterStudy">الدراسة</button>
+            <button type="button" role="tab" data-product-filter="planning" aria-selected="false" data-i18n="products.filterPlanning">تنظيم اليوم</button>
           </div>
         </div>
-        <div class="summary-stats" data-store-summary aria-live="polite"><span>إحصاءات الاستخدام تظهر هنا.</span></div>
+        <div class="summary-stats" data-store-summary aria-live="polite"><span data-i18n="products.statsPlaceholder">إحصاءات الاستخدام تظهر هنا.</span></div>
 
-        <div class="products" id="productGrid" role="region" aria-label="التطبيقات المتاحة">
+        <div class="products" id="productGrid" role="region" aria-label="التطبيقات المتاحة" data-i18n-aria="products.gridAria">
 
           <!-- خِزانة -->
           <article class="pcard featured pc-khizana reveal" id="khizana" data-product-card="khizana" data-category="finance">
             <div class="visual">
-              <span class="badge">الأشمل</span><span class="glyph" aria-hidden="true">خ</span>
+              <span class="badge" data-i18n="products.badgeMostComplete">الأشمل</span><span class="glyph" aria-hidden="true">خ</span>
               <div class="shot"><img src="images/apps/captured/khizana/home-simple.png" alt="واجهة خِزانة الحقيقية" loading="lazy" decoding="async"></div>
             </div>
             <div class="body">
               <div class="title-row"><h3>خِزانة</h3></div>
-              <p class="hook">راتبك ومصروفك ببساطة، أو عقاراتك وجمعياتك بأدوات متقدمة.</p>
+              <p class="hook" data-i18n="products.khizanaHook">راتبك ومصروفك ببساطة، أو عقاراتك وجمعياتك بأدوات متقدمة.</p>
               <div class="card-meta">
-                <span>فتح <b data-product-opens>—</b></span><span>تفاعل <b data-product-interactions>—</b></span>
-                <span><b data-product-rating>—</b> · <b data-product-reviews>—</b> تقييم</span>
-                <span class="stars" data-product-stars aria-hidden="true">☆☆☆☆☆</span>
+                <span><span data-i18n="products.opens">فتح</span> <b data-product-opens>—</b></span><span><span data-i18n="products.interactions">تفاعل</span> <b data-product-interactions>—</b></span>
+                <span><b data-product-rating>—</b> · <b data-product-reviews>—</b> <span data-i18n="products.reviews">تقييم</span></span>
+                <span class="stars" data-product-stars aria-hidden="true" data-i18n-aria="products.starsAria">☆☆☆☆☆</span>
               </div>
               <div class="five-star-reviews" data-five-star-reviews hidden></div>
               <div class="foot-row">
-                <span class="price">45,000 د.ع · دفعة واحدة</span>
+                <span class="price" data-i18n="products.khizanaPrice">45,000 د.ع · دفعة واحدة</span>
                 <input class="cart-check" type="checkbox" data-product="khizana" disabled aria-hidden="true" tabindex="-1">
-                <a class="go" href="products/khizana.html">اكتشف خِزانة
+                <a class="go" href="products/khizana.html"><span data-i18n="products.discoverKhizana">اكتشف خِزانة</span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
                 </a>
               </div>
@@ -341,22 +364,22 @@
           <!-- ذُرى -->
           <article class="pcard pc-dhura reveal" id="dhura" data-product-card="dhura" data-category="learning">
             <div class="visual">
-              <span class="badge">قيد التحقق</span><span class="glyph" aria-hidden="true">ذ</span>
+              <span class="badge" data-i18n="products.badgeVerifying">قيد التحقق</span><span class="glyph" aria-hidden="true">ذ</span>
               <div class="shot"><img src="images/apps/captured/dhura/today.png" alt="واجهة ذُرى الحقيقية" loading="lazy" decoding="async"></div>
             </div>
             <div class="body">
               <div class="title-row"><h3>ذُرى</h3></div>
-              <p class="hook">مسار منظم للعلوم الشرعية والقرآن.</p>
+              <p class="hook" data-i18n="products.dhuraHook">مسار منظم للعلوم الشرعية والقرآن.</p>
               <div class="card-meta">
-                <span>فتح <b data-product-opens>—</b></span><span>تفاعل <b data-product-interactions>—</b></span>
-                <span><b data-product-rating>—</b> · <b data-product-reviews>—</b> تقييم</span>
-                <span class="stars" data-product-stars aria-hidden="true">☆☆☆☆☆</span>
+                <span><span data-i18n="products.opens">فتح</span> <b data-product-opens>—</b></span><span><span data-i18n="products.interactions">تفاعل</span> <b data-product-interactions>—</b></span>
+                <span><b data-product-rating>—</b> · <b data-product-reviews>—</b> <span data-i18n="products.reviews">تقييم</span></span>
+                <span class="stars" data-product-stars aria-hidden="true" data-i18n-aria="products.starsAria">☆☆☆☆☆</span>
               </div>
               <div class="five-star-reviews" data-five-star-reviews hidden></div>
               <div class="foot-row">
-                <span class="price">35,000 د.ع</span>
+                <span class="price" data-i18n="products.dhuraPrice">35,000 د.ع</span>
                 <input class="cart-check" type="checkbox" data-product="dhura" disabled aria-hidden="true" tabindex="-1">
-                <a class="go" href="products/dhura.html">اكتشف ذُرى
+                <a class="go" href="products/dhura.html"><span data-i18n="products.discoverDhura">اكتشف ذُرى</span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
                 </a>
               </div>
@@ -366,22 +389,22 @@
           <!-- دَرْب -->
           <article class="pcard pc-darb reveal" id="darb" data-product-card="darb" data-category="study">
             <div class="visual">
-              <span class="badge">قيد التحقق</span><span class="glyph" aria-hidden="true">د</span>
+              <span class="badge" data-i18n="products.badgeVerifying">قيد التحقق</span><span class="glyph" aria-hidden="true">د</span>
               <div class="shot"><img src="images/apps/captured/darb/home.png" alt="واجهة دَرْب الحقيقية" loading="lazy" decoding="async"></div>
             </div>
             <div class="body">
               <div class="title-row"><h3>دَرْب</h3></div>
-              <p class="hook">أسئلة الوزارة وتجهيز للامتحان.</p>
+              <p class="hook" data-i18n="products.darbHook">أسئلة الوزارة وتجهيز للامتحان.</p>
               <div class="card-meta">
-                <span>فتح <b data-product-opens>—</b></span><span>تفاعل <b data-product-interactions>—</b></span>
-                <span><b data-product-rating>—</b> · <b data-product-reviews>—</b> تقييم</span>
-                <span class="stars" data-product-stars aria-hidden="true">☆☆☆☆☆</span>
+                <span><span data-i18n="products.opens">فتح</span> <b data-product-opens>—</b></span><span><span data-i18n="products.interactions">تفاعل</span> <b data-product-interactions>—</b></span>
+                <span><b data-product-rating>—</b> · <b data-product-reviews>—</b> <span data-i18n="products.reviews">تقييم</span></span>
+                <span class="stars" data-product-stars aria-hidden="true" data-i18n-aria="products.starsAria">☆☆☆☆☆</span>
               </div>
               <div class="five-star-reviews" data-five-star-reviews hidden></div>
               <div class="foot-row">
-                <span class="price">40,000 د.ع</span>
+                <span class="price" data-i18n="products.darbPrice">40,000 د.ع</span>
                 <input class="cart-check" type="checkbox" data-product="darb" disabled aria-hidden="true" tabindex="-1">
-                <a class="go" href="products/darb.html">اكتشف دَرْب
+                <a class="go" href="products/darb.html"><span data-i18n="products.discoverDarb">اكتشف دَرْب</span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
                 </a>
               </div>
@@ -391,22 +414,22 @@
           <!-- نظام درجاتي -->
           <article class="pcard pc-myschool reveal" id="myschool" data-product-card="myschool" data-category="study">
             <div class="visual">
-              <span class="badge">قيد التحقق</span><span class="glyph" aria-hidden="true">م</span>
+              <span class="badge" data-i18n="products.badgeVerifying">قيد التحقق</span><span class="glyph" aria-hidden="true">م</span>
               <div class="shot"><img src="images/apps/myschool-home.jpg" alt="واجهة نظام درجاتي الحقيقية" loading="lazy" decoding="async"></div>
             </div>
             <div class="body">
               <div class="title-row"><h3>نظام درجاتي</h3></div>
-              <p class="hook">إدارة مدرسية للطلاب والدرجات والغياب.</p>
+              <p class="hook" data-i18n="products.myschoolHook">إدارة مدرسية للطلاب والدرجات والغياب.</p>
               <div class="card-meta">
-                <span>فتح <b data-product-opens>—</b></span><span>تفاعل <b data-product-interactions>—</b></span>
-                <span><b data-product-rating>—</b> · <b data-product-reviews>—</b> تقييم</span>
-                <span class="stars" data-product-stars aria-hidden="true">☆☆☆☆☆</span>
+                <span><span data-i18n="products.opens">فتح</span> <b data-product-opens>—</b></span><span><span data-i18n="products.interactions">تفاعل</span> <b data-product-interactions>—</b></span>
+                <span><b data-product-rating>—</b> · <b data-product-reviews>—</b> <span data-i18n="products.reviews">تقييم</span></span>
+                <span class="stars" data-product-stars aria-hidden="true" data-i18n-aria="products.starsAria">☆☆☆☆☆</span>
               </div>
               <div class="five-star-reviews" data-five-star-reviews hidden></div>
               <div class="foot-row">
-                <span class="price">25,000 د.ع</span>
+                <span class="price" data-i18n="products.myschoolPrice">25,000 د.ع</span>
                 <input class="cart-check" type="checkbox" data-product="myschool" disabled aria-hidden="true" tabindex="-1">
-                <a class="go" href="products/myschool.html">اكتشف نظام درجاتي
+                <a class="go" href="products/myschool.html"><span data-i18n="products.discoverMyschool">اكتشف نظام درجاتي</span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
                 </a>
               </div>
@@ -416,22 +439,22 @@
           <!-- مِحوَر -->
           <article class="pcard pc-mihwer reveal" id="mihwer" data-product-card="mihwer" data-category="planning">
             <div class="visual">
-              <span class="badge">قيد التحقق</span><span class="glyph" aria-hidden="true">ح</span>
+              <span class="badge" data-i18n="products.badgeVerifying">قيد التحقق</span><span class="glyph" aria-hidden="true">ح</span>
               <div class="shot"><img src="images/apps/captured/mihwer/today.png" alt="واجهة مِحوَر الحقيقية" loading="lazy" decoding="async"></div>
             </div>
             <div class="body">
               <div class="title-row"><h3>مِحوَر</h3></div>
-              <p class="hook">مهام وعادات وتركيز في مكان واحد.</p>
+              <p class="hook" data-i18n="products.mihwerHook">مهام وعادات وتركيز في مكان واحد.</p>
               <div class="card-meta">
-                <span>فتح <b data-product-opens>—</b></span><span>تفاعل <b data-product-interactions>—</b></span>
-                <span><b data-product-rating>—</b> · <b data-product-reviews>—</b> تقييم</span>
-                <span class="stars" data-product-stars aria-hidden="true">☆☆☆☆☆</span>
+                <span><span data-i18n="products.opens">فتح</span> <b data-product-opens>—</b></span><span><span data-i18n="products.interactions">تفاعل</span> <b data-product-interactions>—</b></span>
+                <span><b data-product-rating>—</b> · <b data-product-reviews>—</b> <span data-i18n="products.reviews">تقييم</span></span>
+                <span class="stars" data-product-stars aria-hidden="true" data-i18n-aria="products.starsAria">☆☆☆☆☆</span>
               </div>
               <div class="five-star-reviews" data-five-star-reviews hidden></div>
               <div class="foot-row">
-                <span class="price">17,500 د.ع</span>
+                <span class="price" data-i18n="products.mihwerPrice">17,500 د.ع</span>
                 <input class="cart-check" type="checkbox" data-product="mihwer" disabled aria-hidden="true" tabindex="-1">
-                <a class="go" href="products/mihwer.html">اكتشف مِحوَر
+                <a class="go" href="products/mihwer.html"><span data-i18n="products.discoverMihwer">اكتشف مِحوَر</span>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
                 </a>
               </div>
@@ -447,19 +470,19 @@
         <div class="how-band reveal">
           <div class="sec-head">
             <div>
-              <p class="kicker" style="color:#7fe0c8">البداية</p>
-              <h2 id="howTitle">ثلاث خطوات فقط</h2>
-              <p>لا اشتراكات، ولا التزامات.</p>
+              <p class="kicker" style="color:#7fe0c8" data-i18n="how.kicker">البداية</p>
+              <h2 id="howTitle" data-i18n="how.title">ثلاث خطوات فقط</h2>
+              <p data-i18n="how.subtitle">لا اشتراكات، ولا التزامات.</p>
             </div>
           </div>
           <div class="steps stagger">
-            <div class="step reveal"><div class="n">01</div><h3>اختر تطبيقك</h3><p>افتح صفحة المنتج وشاهد كيف يعمل.</p></div>
-            <div class="step reveal"><div class="n">02</div><h3>جرّب 48 ساعة</h3><p>ابدأ التجربة من حسابك الجديد مباشرة.</p></div>
-            <div class="step reveal"><div class="n">03</div><h3>فعّل الترخيص</h3><p>أدخل رمز التفعيل الصادر من صَرح.</p></div>
+            <div class="step reveal"><div class="n">01</div><h3 data-i18n="how.step1Title">اختر تطبيقك</h3><p data-i18n="how.step1Desc">افتح صفحة المنتج وشاهد كيف يعمل.</p></div>
+            <div class="step reveal"><div class="n">02</div><h3 data-i18n="how.step2Title">جرّب 48 ساعة</h3><p data-i18n="how.step2Desc">ابدأ التجربة من حسابك الجديد مباشرة.</p></div>
+            <div class="step reveal"><div class="n">03</div><h3 data-i18n="how.step3Title">فعّل الترخيص</h3><p data-i18n="how.step3Desc">أدخل رمز التفعيل الصادر من صَرح.</p></div>
           </div>
           <div class="bundle-row">
-            <p>أو خذ الحزمة الكاملة — <b>115,000 د.ع</b></p>
-            <a class="btn btn-accent btn-sm" href="products/khizana.html">ابدأ بخِزانة</a>
+            <p><span data-i18n="how.bundleText">أو خذ الحزمة الكاملة —</span> <b>115,000 د.ع</b></p>
+            <a class="btn btn-accent btn-sm" href="products/khizana.html" data-i18n="how.bundleCta">ابدأ بخِزانة</a>
           </div>
         </div>
       </div>
@@ -468,23 +491,23 @@
     <!-- FAQ -->
     <section class="faq-sec" id="faq" aria-labelledby="faqTitle">
       <div class="wrap">
-        <div class="sec-head reveal"><div><p class="kicker">الأسئلة</p><h2 id="faqTitle">أسئلة سريعة</h2></div></div>
+        <div class="sec-head reveal"><div><p class="kicker" data-i18n="faq.kicker">الأسئلة</p><h2 id="faqTitle" data-i18n="faq.title">أسئلة سريعة</h2></div></div>
         <div class="faq-list reveal">
           <details>
-            <summary>هل يعمل دون إنترنت؟</summary>
-            <p>نعم. التطبيقات تحفظ بياناتك على جهازك وتعمل دون اتصال. المزامنة اختيارية.</p>
+            <summary data-i18n="faq.q1">هل يعمل دون إنترنت؟</summary>
+            <p data-i18n="faq.a1">نعم. التطبيقات تحفظ بياناتك على جهازك وتعمل دون اتصال. المزامنة اختيارية.</p>
           </details>
           <details>
-            <summary>كيف تبدأ التجربة؟</summary>
-            <p>أنشئ حساباً داخل التطبيق. تبدأ تجربة 48 ساعة تلقائياً من الخادم.</p>
+            <summary data-i18n="faq.q2">كيف تبدأ التجربة؟</summary>
+            <p data-i18n="faq.a2">أنشئ حساباً داخل التطبيق. تبدأ تجربة 48 ساعة تلقائياً من الخادم.</p>
           </details>
           <details>
-            <summary>كيف أُفعّل الترخيص؟</summary>
-            <p>أدخل رمز التفعيل الصادر عن صَرح في صفحة الترخيص. يتحقق التطبيق من الرمز لدى الخادم.</p>
+            <summary data-i18n="faq.q3">كيف أُفعّل الترخيص؟</summary>
+            <p data-i18n="faq.a3">أدخل رمز التفعيل الصادر عن صَرح في صفحة الترخيص. يتحقق التطبيق من الرمز لدى الخادم.</p>
           </details>
           <details>
-            <summary>ماذا يحدث لبياناتي بعد التجربة؟</summary>
-            <p>تبقى بياناتك محفوظة. يمكنك التفعيل في أي وقت دون فقدان شيء.</p>
+            <summary data-i18n="faq.q4">ماذا يحدث لبياناتي بعد التجربة؟</summary>
+            <p data-i18n="faq.a4">تبقى بياناتك محفوظة. يمكنك التفعيل في أي وقت دون فقدان شيء.</p>
           </details>
         </div>
       </div>
@@ -499,48 +522,48 @@
             <img src="sarh-identity-v14/logo-1200x1200.png" alt="">
             <span><b>صَرح</b><small>SARH</small></span>
           </a>
-          <p>برامج عربية عملية. تجربة 48 ساعة، ثم دفعة واحدة.</p>
+          <p data-i18n="footer.about">برامج عربية عملية. تجربة 48 ساعة، ثم دفعة واحدة.</p>
         </div>
-        <div><h4>المنتجات</h4>
+        <div><h4 data-i18n="footer.products">المنتجات</h4>
           <a href="products/khizana.html">خِزانة</a><a href="products/dhura.html">ذُرى</a><a href="products/darb.html">دَرْب</a><a href="products/myschool.html">نظام درجاتي</a><a href="products/mihwer.html">مِحوَر</a>
         </div>
-        <div><h4>المنصة</h4>
-          <a href="account.html">حسابي</a><a href="#how">كيف يعمل</a><a href="#faq">الأسئلة</a>
+        <div><h4 data-i18n="footer.platform">المنصة</h4>
+          <a href="account.html" data-i18n="footer.account">حسابي</a><a href="#how" data-i18n="footer.howItWorks">كيف يعمل</a><a href="#faq" data-i18n="footer.faq">الأسئلة</a>
         </div>
-        <div><h4>السياسات</h4>
-          <a href="help.html">المساعدة</a><a href="privacy.html">الخصوصية</a><a href="terms.html">الشروط</a>
+        <div><h4 data-i18n="footer.policies">السياسات</h4>
+          <a href="help.html" data-i18n="footer.help">المساعدة</a><a href="privacy.html" data-i18n="footer.privacy">الخصوصية</a><a href="terms.html" data-i18n="footer.terms">الشروط</a>
         </div>
       </div>
       <div class="foot-bottom">
-        <span>© 2026 صَرح — أنظمة وتطبيقات عملية · <strong>SARH</strong></span>
-        <span>صُنع بعناية للمستخدم العربي.</span>
+        <span data-i18n="footer.copyright">© 2026 صَرح — أنظمة وتطبيقات عملية · <strong>SARH</strong></span>
+        <span data-i18n="footer.madeFor">صُنع بعناية للمستخدم العربي.</span>
       </div>
     </div>
   </footer>
 
-  <div id="paymentReturnNotice" hidden>تم استلام العودة من الدفع. يمكنك مراجعة حالة الطلب في حسابك.</div>
+  <div id="paymentReturnNotice" hidden data-i18n="cart.paymentReturn">تم استلام العودة من الدفع. يمكنك مراجعة حالة الطلب في حسابك.</div>
 
   <!-- Cart bar (functional hooks) -->
   <div class="cart-bar" id="cartBar" hidden>
     <div class="wrap">
-      <button class="cart-close" id="cartCloseBtn" type="button" aria-label="إغلاق السلة">✕</button>
+      <button class="cart-close" id="cartCloseBtn" type="button" aria-label="إغلاق السلة" data-i18n-aria="cart.closeAria">✕</button>
       <div class="cart-info">
-        <span class="count" id="cartCount">0 منتج</span>
-        <span class="totals" id="cartTotal">0 د.ع</span>
+        <span class="count" id="cartCount" data-i18n="cart.count">0 منتج</span>
+        <span class="totals" id="cartTotal" data-i18n="cart.total">0 د.ع</span>
         <span class="offer-note" id="cartOffer"></span>
         <span class="coupon-row">
-          <label for="couponCode">كود الخصم</label>
+          <label for="couponCode" data-i18n="cart.couponLabel">كود الخصم</label>
           <input id="couponCode" type="text" autocomplete="off">
-          <button id="applyCouponBtn" type="button">تطبيق</button>
+          <button id="applyCouponBtn" type="button" data-i18n="cart.applyCoupon">تطبيق</button>
           <span class="coupon-status" id="couponStatus"></span>
         </span>
-        <a class="cart-account-link" id="cartLoginLink" href="account.html">سجّل الدخول</a>
+        <a class="cart-account-link" id="cartLoginLink" href="account.html" data-i18n="cart.login">سجّل الدخول</a>
         <span class="checkout-status" id="checkoutStatus"></span>
       </div>
-      <button class="btn btn-primary" id="checkoutBtn" type="button" disabled>الدفع غير متاح</button>
+      <button class="btn btn-primary" id="checkoutBtn" type="button" disabled data-i18n="cart.checkoutDisabled">الدفع غير متاح</button>
     </div>
   </div>
-  <button class="cart-reopen" id="cartReopenBtn" type="button" aria-label="عرض السلة" hidden>
+  <button class="cart-reopen" id="cartReopenBtn" type="button" aria-label="عرض السلة" data-i18n-aria="cart.reopenAria" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/></svg>
     <span class="cart-count-badge" id="cartReopenCount" aria-hidden="true">0</span>
   </button>
@@ -619,5 +642,18 @@
       });
     })();
   </script>
+<script>
+  (function(){
+    const themeBtn=document.getElementById('themeToggle');
+    const langBtn=document.getElementById('langToggle');
+    function sync(){ if(themeBtn && window.SarhPrefs){ const r=window.SarhPrefs.getTheme(); themeBtn.textContent = r==='system'?'Auto':r==='dark'?'Dark':'Light'; }
+      if(langBtn && window.SarhPrefs){ langBtn.textContent = window.SarhPrefs.getLang()==='ar'?'AR':'EN'; }
+    }
+    themeBtn?.addEventListener('click',()=>{ const cur=window.SarhPrefs.getTheme(); const next=cur==='system'?'light':cur==='light'?'dark':'system'; window.SarhPrefs.setTheme(next); sync(); });
+    langBtn?.addEventListener('click',()=>{ const cur=window.SarhPrefs.getLang(); window.SarhPrefs.setLang(cur==='ar'?'en':'ar'); });
+    sync();
+  })();
+</script>
+
 </body>
 </html>
