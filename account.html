@@ -134,7 +134,7 @@ main{width:min(100% - 24px,760px);margin:clamp(24px,6vh,56px) auto 56px}
 .account-method-tabs button:hover,.account-refresh:hover{background:var(--surface-strong);transform:translateY(-1px)}
 .account-form button:disabled,.account-panel button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .account-status{min-height:1.6em;margin:14px 0 0;color:var(--muted);font-size:14px}
-main#login{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;max-width:1200px;margin:0 auto;padding:24px;min-height:100vh;overflow:hidden}
+main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center;max-width:1200px;margin:0 auto;padding:24px;min-height:100vh;overflow:hidden}
 html,body{height:100%;overflow-x:hidden}
 .account-hero,.account-settings{grid-column:1}
 .account-panel{grid-column:2}
@@ -183,6 +183,7 @@ html,body{height:100%;overflow-x:hidden}
 </style>
 </head>
 <body>
+<canvas id="three-scene" style="position:fixed;inset:0;z-index:0;pointer-events:none"></canvas>
   <header class="account-top"><div>
     <a class="account-brand" href="index.html"><img src="sarh-identity-v14/profile-1080x1080.png" alt=""><strong data-i18n="site.title">حساب صَرح</strong></a>
     <a class="account-home" href="index.html" data-i18n="nav.backToStore">العودة إلى المتجر</a>
@@ -310,5 +311,50 @@ html,body{height:100%;overflow-x:hidden}
   <script src="store-backend.js?v=20261205-1"></script>
   <script src="account-licensing.js"></script>
   <script src="account.js?v=20261115-4"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(function(){
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const canvas = document.getElementById('three-scene');
+  if (!canvas || !window.THREE) return;
+  const THREE = window.THREE;
+  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 100);
+  camera.position.z = 6;
+  const ambient = new THREE.AmbientLight(0xffffff,0.6);
+  scene.add(ambient);
+  const point = new THREE.PointLight(0x7c9cff,1.2,20);
+  point.position.set(3,3,4);
+  scene.add(point);
+  const torus = new THREE.Mesh(new THREE.TorusKnotGeometry(1.2,0.35,120,16), new THREE.MeshStandardMaterial({color:0x7c9cff, metalness:.4, roughness:.2, transparent:true, opacity:.85}));
+  scene.add(torus);
+  const particles = new THREE.BufferGeometry();
+  const count=600;
+  const pos=new Float32Array(count*3);
+  for(let i=0;i<count*3;i++) pos[i]=(Math.random()-0.5)*12;
+  particles.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  const pMat=new THREE.PointsMaterial({color:0xb8c6ff,size:.03,transparent:true,opacity:.7});
+  const points=new THREE.Points(particles,pMat);
+  scene.add(points);
+  let mx=0,my=0;
+  window.addEventListener('mousemove',e=>{ mx=(e.clientX/window.innerWidth-.5)*2; my=(e.clientY/window.innerHeight-.5)*2; });
+  function animate(){
+    requestAnimationFrame(animate);
+    torus.rotation.x += .003; torus.rotation.y += .004;
+    torus.position.x = mx*0.6; torus.position.y = -my*0.4;
+    points.rotation.y += .0008;
+    point.position.x = mx*4; point.position.y = -my*3;
+    camera.position.x += (mx*0.5-camera.position.x)*.05;
+    camera.position.y += (-my*0.5-camera.position.y)*.05;
+    renderer.render(scene,camera);
+  }
+  animate();
+  window.addEventListener('resize',()=>{renderer.setSize(window.innerWidth,window.innerHeight);camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) renderer.setAnimationLoop(null);});
+})();
+</script>
 </body>
 </html>
