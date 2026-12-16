@@ -74,14 +74,14 @@ export async function handler(request: Request): Promise<Response> {
     const token = bearerToken(request);
     if (!token) throw new RequestError("سجّل الدخول أولاً.", 401);
     const action = body.action;
-    if (action === "link" || action === "product-access") {
-      const fields = action === "link" ? ["action", "productToken", "nonce", "product"] : ["action", "product"];
+    if (action === "link" || action === "product-access" || action === "unlink") {
+      const fields = action === "product-access" ? ["action", "product"] : ["action", "productToken", "product"];
       if (Object.keys(body).some((key) => !fields.includes(key))) throw new RequestError("حقول غير مسموحة.", 400);
       stage = "product_identity";
       if (action === "product-access") {
         const product = normalizeProduct(body.product);
         const subject = await productUser(token, product);
-        const { data, error } = await serviceClient().rpc("sarh_product_access", { p_subject: subject.id });
+        const { data, error } = await serviceClient().rpc("sarh_product_access", { p_subject: subject.id, p_product: product });
         if (error) throw error;
         return jsonResponse(request, data);
       }
@@ -92,12 +92,21 @@ export async function handler(request: Request): Promise<Response> {
       }
       const linkProduct = normalizeProduct(body.product);
       const product = await productUser(body.productToken, linkProduct);
+      // Both sessions are verified server-side; the browser never supplies user ids.
+      stage = action === "unlink" ? "unlink" : "link";
+      if (action === "unlink") {
+        const { data, error } = await serviceClient().rpc("sarh_unlink_verified_account", {
+          p_user: identity.user.id, p_subject: product.id, p_product: linkProduct,
+        });
+        if (error?.code === "22023") throw new RequestError("بيانات الربط غير صالحة.", 400);
+        if (error) throw error;
+        return jsonResponse(request, data);
+      }
       if (typeof body.nonce !== "string" || !/^[0-9a-f]{64}$/i.test(body.nonce)) {
         throw new RequestError("انتهت صلاحية تحدي الربط؛ ابدأ الربط مجدداً.", 400);
       }
-      stage = "link";
       const { data, error } = await serviceClient().rpc("sarh_link_verified_account", {
-        p_user: identity.user.id, p_subject: product.id, p_nonce: body.nonce,
+        p_user: identity.user.id, p_subject: product.id, p_nonce: body.nonce, p_product: linkProduct,
       });
       if (error?.code === "23505") throw new RequestError("أحد الحسابين مرتبط بالفعل؛ لا يمكن نقل الارتباط تلقائياً.", 409);
       if (error?.code === "42501") throw new RequestError("تحدي الربط غير صالح أو منتهي؛ ابدأ الربط مجدداً.", 403);
