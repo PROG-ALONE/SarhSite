@@ -313,7 +313,8 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (function(){
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { var c=document.getElementById('three-scene'); if(c) c.style.display='none'; return; }
+  try {
   const canvas = document.getElementById('three-scene');
   if (!canvas || !window.THREE) return;
   const THREE = window.THREE;
@@ -353,6 +354,7 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
   animate();
   window.addEventListener('resize',()=>{renderer.setSize(window.innerWidth,window.innerHeight);camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden) renderer.setAnimationLoop(null);});
+  } catch(e){ var c=document.getElementById('three-scene'); if(c) c.style.display='none'; console.warn('WebGL unavailable', e); }
 })();
 </script>
 </body>
