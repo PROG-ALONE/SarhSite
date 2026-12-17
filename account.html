@@ -181,6 +181,21 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
   .account-method-tabs{grid-template-columns:1fr}
   .account-dashboard-head{flex-direction:column;align-items:flex-start}
 }
+
+.phone-country{position:relative;margin-bottom:2px}
+.phone-country-select{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:var(--light);color:var(--text);font:inherit;cursor:pointer;text-align:start}
+.phone-country-select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.phone-country-select .flag{font-size:18px;line-height:1}
+.phone-country-select .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.phone-country-select .dial{direction:ltr;color:var(--muted);font-weight:700}
+.phone-country-panel{position:absolute;inset-inline:0;top:calc(100% + 6px);z-index:30;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--white);box-shadow:0 18px 44px rgba(6,12,30,.28)}
+.phone-country-panel[hidden]{display:none!important}
+.phone-country-search{width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--light);color:var(--text);font:inherit}
+.phone-country-list{max-height:220px;overflow:auto;margin:8px 0 0;padding:0;list-style:none}
+.phone-country-list li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;cursor:pointer}
+.phone-country-list li:hover,.phone-country-list li[aria-selected="true"]{background:var(--light)}
+.phone-country-list .dial{margin-inline-start:auto;direction:ltr;color:var(--muted);font-weight:700}
+.phone-country-empty{padding:10px;color:var(--muted);font-size:14px}
 </style>
 </head>
 <body>
@@ -229,6 +244,7 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
           <button type="button" data-account-method="email" aria-pressed="true" data-i18n="auth.email">البريد الإلكتروني</button>
           <button type="button" data-account-method="phone" aria-pressed="false" data-i18n="auth.phone">رقم الهاتف</button>
         </div>
+        <div class="phone-country" id="loginPhoneCountry" hidden></div>
         <label id="loginIdentityLabel">البريد الإلكتروني<input id="loginIdentity" name="identity" type="email" autocomplete="email" placeholder="name@example.com" required></label>
         <label><span data-i18n="auth.password">كلمة المرور</span><input id="loginPassword" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="••••••••"></label>
         <label class="account-check"><input type="checkbox" id="useOtpLogin"> <span data-i18n="auth.useOtp">استخدم رمز تحقق بدلاً من كلمة المرور</span></label>
@@ -242,6 +258,7 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
           <button type="button" data-register-method="email" aria-pressed="true" data-i18n="auth.email">البريد الإلكتروني</button>
           <button type="button" data-register-method="phone" aria-pressed="false" data-i18n="auth.phone">رقم الهاتف</button>
         </div>
+        <div class="phone-country" id="registerPhoneCountry" hidden></div>
         <label id="registerIdentityLabel">البريد الإلكتروني<input id="registerIdentity" name="identity" type="email" autocomplete="email" placeholder="name@example.com" required></label>
         <label><span data-i18n="auth.password">كلمة المرور</span><input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="8 أحرف على الأقل" required></label>
         <label><span data-i18n="auth.confirmPassword">تأكيد كلمة المرور</span><input id="registerPasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" minlength="8" required></label>
@@ -669,6 +686,127 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
       console.warn('WebGL unavailable', e);
     }
   }
+})();
+</script>
+
+<script>
+(function(){
+  var COUNTRIES = [
+    ['IQ','Iraq','العراق','964','🇮🇶'],['SA','Saudi Arabia','السعودية','966','🇸🇦'],['AE','United Arab Emirates','الإمارات','971','🇦🇪'],
+    ['KW','Kuwait','الكويت','965','🇰🇼'],['QA','Qatar','قطر','974','🇶🇦'],['BH','Bahrain','البحرين','973','🇧🇭'],['OM','Oman','عُمان','968','🇴🇲'],
+    ['JO','Jordan','الأردن','962','🇯🇴'],['LB','Lebanon','لبنان','961','🇱🇧'],['SY','Syria','سوريا','963','🇸🇾'],['PS','Palestine','فلسطين','970','🇵🇸'],
+    ['YE','Yemen','اليمن','967','🇾🇪'],['EG','Egypt','مصر','20','🇪🇬'],['SD','Sudan','السودان','249','🇸🇩'],['LY','Libya','ليبيا','218','🇱🇾'],
+    ['TN','Tunisia','تونس','216','🇹🇳'],['DZ','Algeria','الجزائر','213','🇩🇿'],['MA','Morocco','المغرب','212','🇲🇦'],['MR','Mauritania','موريتانيا','222','🇲🇷'],
+    ['SO','Somalia','الصومال','252','🇸🇴'],['DJ','Djibouti','جيبوتي','253','🇩🇯'],['KM','Comoros','جزر القمر','269','🇰🇲'],
+    ['TR','Turkey','تركيا','90','🇹🇷'],['IR','Iran','إيران','98','🇮🇷'],['US','United States','الولايات المتحدة','1','🇺🇸'],['GB','United Kingdom','المملكة المتحدة','44','🇬🇧'],
+    ['CA','Canada','كندا','1','🇨🇦'],['DE','Germany','ألمانيا','49','🇩🇪'],['FR','France','فرنسا','33','🇫🇷'],['IT','Italy','إيطاليا','39','🇮🇹'],
+    ['ES','Spain','إسبانيا','34','🇪🇸'],['NL','Netherlands','هولندا','31','🇳🇱'],['SE','Sweden','السويد','46','🇸🇪'],['NO','Norway','النرويج','47','🇳🇴'],
+    ['RU','Russia','روسيا','7','🇷🇺'],['UA','Ukraine','أوكرانيا','380','🇺🇦'],['PL','Poland','بولندا','48','🇵🇱'],['RO','Romania','رومانيا','40','🇷🇴'],
+    ['GR','Greece','اليونان','30','🇬🇷'],['PT','Portugal','البرتغال','351','🇵🇹'],['CH','Switzerland','سويسرا','41','🇨🇭'],['AT','Austria','النمسا','43','🇦🇹'],
+    ['BE','Belgium','بلجيكا','32','🇧🇪'],['DK','Denmark','الدنمارك','45','🇩🇰'],['FI','Finland','فنلندا','358','🇫🇮'],['IE','Ireland','أيرلندا','353','🇮🇪'],
+    ['CN','China','الصين','86','🇨🇳'],['JP','Japan','اليابان','81','🇯🇵'],['KR','South Korea','كوريا الجنوبية','82','🇰🇷'],['IN','India','الهند','91','🇮🇳'],
+    ['PK','Pakistan','باكستان','92','🇵🇰'],['BD','Bangladesh','بنغلاديش','880','🇧🇩'],['ID','Indonesia','إندونيسيا','62','🇮🇩'],['MY','Malaysia','ماليزيا','60','🇲🇾'],
+    ['SG','Singapore','سنغافورة','65','🇸🇬'],['TH','Thailand','تايلاند','66','🇹🇭'],['VN','Vietnam','فيتنام','84','🇻🇳'],['PH','Philippines','الفلبين','63','🇵🇭'],
+    ['AU','Australia','أستراليا','61','🇦🇺'],['NZ','New Zealand','نيوزيلندا','64','🇳🇿'],['ZA','South Africa','جنوب أفريقيا','27','🇿🇦'],['NG','Nigeria','نيجيريا','234','🇳🇬'],
+    ['KE','Kenya','كينيا','254','🇰🇪'],['ET','Ethiopia','إثيوبيا','251','🇪🇹'],['GH','Ghana','غانا','233','🇬🇭'],['BR','Brazil','البرازيل','55','🇧🇷'],
+    ['MX','Mexico','المكسيك','52','🇲🇽'],['AR','Argentina','الأرجنتين','54','🇦🇷'],['CL','Chile','تشيلي','56','🇨🇱'],['CO','Colombia','كولومبيا','57','🇨🇴'],
+    ['KZ','Kazakhstan','كازاخستان','7','🇰🇿'],['AZ','Azerbaijan','أذربيجان','994','🇦🇿'],['GE','Georgia','جورجيا','995','🇬🇪'],['AM','Armenia','أرمينيا','374','🇦🇲']
+  ];
+  var lang = (document.documentElement.lang || 'ar').toLowerCase().indexOf('en') === 0 ? 'en' : 'ar';
+  window.addEventListener('storage', function(){});
+  function txt(k){ return ({
+    ar:{search:'ابحث عن دولة أو رمز...', empty:'لا توجد نتائج', label:'دولة رمز الهاتف', change:'تغيير الدولة'},
+    en:{search:'Search country or code...', empty:'No results', label:'Phone country code', change:'Change country'}
+  })[lang][k]; }
+  function norm(v){ return (v||'').toString().toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه'); }
+  function mount(host, input, method){
+    if (!host || !input) return;
+    var current = COUNTRIES[0];
+    var open = false;
+    host.innerHTML = '';
+    var btn = document.createElement('button');
+    btn.type='button'; btn.className='phone-country-select'; btn.setAttribute('aria-haspopup','listbox'); btn.setAttribute('aria-expanded','false');
+    var panel = document.createElement('div'); panel.className='phone-country-panel'; panel.hidden=true;
+    var search = document.createElement('input'); search.type='search'; search.className='phone-country-search';
+    var list = document.createElement('ul'); list.className='phone-country-list'; list.setAttribute('role','listbox');
+    panel.appendChild(search); panel.appendChild(list); host.appendChild(btn); host.appendChild(panel);
+    function renderBtn(){
+      btn.innerHTML = '';
+      var f=document.createElement('span'); f.className='flag'; f.textContent=current[4];
+      var n=document.createElement('span'); n.className='name'; n.textContent = lang==='en'?current[1]:current[2];
+      var d=document.createElement('span'); d.className='dial'; d.textContent='+'+current[3];
+      btn.appendChild(f); btn.appendChild(n); btn.appendChild(d);
+      btn.setAttribute('aria-label', txt('label')+': '+(lang==='en'?current[1]:current[2])+' +'+current[3]);
+    }
+    function applyDial(){
+      var digits = (input.value||'').replace(/\D/g,'');
+      var local = digits.indexOf(current[3]) === 0 ? digits.slice(current[3].length) : digits;
+      input.value = local ? '+'+current[3]+local : '+'+current[3];
+      input.placeholder = '+'+current[3]+'…';
+    }
+    function renderList(q){
+      list.innerHTML='';
+      var needle=norm(q||'');
+      var items = COUNTRIES.filter(function(c){
+        if(!needle) return true;
+        return norm(c[0]).indexOf(needle)>=0 || norm(c[1]).indexOf(needle)>=0 || norm(c[2]).indexOf(needle)>=0 || ('+'+c[3]).indexOf(needle)>=0 || c[3].indexOf(needle)>=0;
+      });
+      if(!items.length){ var li=document.createElement('li'); li.className='phone-country-empty'; li.textContent=txt('empty'); list.appendChild(li); return; }
+      items.forEach(function(c){
+        var li=document.createElement('li'); li.setAttribute('role','option');
+        li.innerHTML='<span class="flag">'+c[4]+'</span><span>'+c[0]+' · '+(lang==='en'?c[1]:c[2])+'</span><span class="dial">+'+c[3]+'</span>';
+        li.addEventListener('click', function(){ current=c; renderBtn(); applyDial(); close(); input.focus(); });
+        list.appendChild(li);
+      });
+    }
+    function openPanel(){ open=true; panel.hidden=false; btn.setAttribute('aria-expanded','true'); search.value=''; renderList(''); setTimeout(function(){search.focus();},0); }
+    function close(){ open=false; panel.hidden=true; btn.setAttribute('aria-expanded','false'); }
+    btn.addEventListener('click', function(){ open ? close() : openPanel(); });
+    search.setAttribute('aria-label', txt('search')); search.placeholder=txt('search');
+    search.addEventListener('input', function(){ renderList(search.value); });
+    document.addEventListener('click', function(e){ if(open && !host.contains(e.target)) close(); });
+    host.addEventListener('keydown', function(e){ if(e.key==='Escape') close(); });
+    input.addEventListener('input', function(){
+      if(host.hidden) return;
+      var pos = input.selectionStart;
+      var digits = (input.value||'').replace(/\D/g,'');
+      var local = digits.indexOf(current[3]) === 0 ? digits.slice(current[3].length) : digits;
+      var next = local ? '+'+current[3]+local : '+'+current[3];
+      if(next !== input.value){ input.value = next; if(pos!==null) input.setSelectionRange(next.length,next.length); }
+    });
+    input.addEventListener('focus', function(){ if(!host.hidden && !/^\+\d/.test(input.value)) applyDial(); });
+    renderBtn();
+    return { refresh: function(){ if(!host.hidden){ applyDial(); renderBtn(); } }, close:close };
+  }
+  var controls=[];
+  function init(){
+    var langNow = (document.documentElement.lang || 'ar').toLowerCase().indexOf('en') === 0 ? 'en' : 'ar';
+    if(langNow !== lang){ lang = langNow; controls.forEach(function(c){ if(c) c.refresh(); }); }
+    var loginPhoneBtn = document.querySelector('[data-account-method="phone"]');
+    var registerPhoneBtn = document.querySelector('[data-register-method="phone"]');
+    var loginHost = document.getElementById('loginPhoneCountry');
+    var registerHost = document.getElementById('registerPhoneCountry');
+    var loginInput = document.getElementById('loginIdentity');
+    var registerInput = document.getElementById('registerIdentity');
+    var lc = mount(loginHost, loginInput, loginPhoneBtn && loginPhoneBtn.getAttribute('aria-pressed')==='true' ? 'phone' : 'email');
+    var rc = mount(registerHost, registerInput, registerPhoneBtn && registerPhoneBtn.getAttribute('aria-pressed')==='true' ? 'phone' : 'email');
+    if(!controls.length){ controls.push(lc, rc); }
+    function sync(){
+      var isLoginPhone = loginPhoneBtn && loginPhoneBtn.getAttribute('aria-pressed')==='true';
+      var isRegPhone = registerPhoneBtn && registerPhoneBtn.getAttribute('aria-pressed')==='true';
+      if(loginHost) loginHost.hidden = !isLoginPhone;
+      if(registerHost) registerHost.hidden = !isRegPhone;
+      if(isLoginPhone && lc){ lc.refresh(); }
+      if(isRegPhone && rc){ rc.refresh(); }
+    }
+    [loginPhoneBtn, registerPhoneBtn].forEach(function(b){ if(b) b.addEventListener('click', function(){ setTimeout(sync,0); }); });
+    var observer = new MutationObserver(sync);
+    [loginPhoneBtn, registerPhoneBtn].forEach(function(b){ if(b) observer.observe(b,{attributes:true,attributeFilter:['aria-pressed']}); });
+    var langSel = document.getElementById('langSelect');
+    if(langSel) langSel.addEventListener('change', function(){ setTimeout(init, 50); });
+    sync();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
 </body>
