@@ -147,6 +147,7 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
 .account-license-summary,.account-orders>div{display:grid;gap:12px}
 @media(max-width:600px){.account-dashboard-head{flex-direction:column;align-items:stretch}}
 .account-status[data-state=error]{color:var(--danger)}
+.account-status[data-state=loading]{color:var(--muted)}
 .account-status[data-state=success]{color:var(--success)}
 .account-config-note{padding:14px;border-inline-start:4px solid var(--gold);border-radius:12px;background:var(--surface);color:var(--muted)}
 .account-dashboard[hidden],.account-form[hidden]{display:none!important}
@@ -270,6 +271,7 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
         <p class="account-status" id="verifyHint" data-state="" data-i18n="auth.verifyTitle">أدخل رمز التحقق (6-8 أرقام) كما وصلك.</p>
         <label><span data-i18n="auth.otpCode">رمز التحقق</span><input id="accountOtp" name="otp" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="8" required></label>
         <button class="account-submit" type="submit" id="verifyOtpBtn" data-i18n="auth.verifyButton">تأكيد</button>
+        <button class="account-refresh" type="button" id="resendOtpBtn" data-i18n="auth.resendOtp">إعادة إرسال الرمز</button>
         <button class="account-refresh" type="button" id="backToIdentity" data-i18n="auth.back">العودة</button>
       </form>
 
@@ -329,9 +331,9 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
   <script src="theme-mode.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
   <script src="supabase-config.js"></script>
-  <script src="store-backend.js?v=20261205-1"></script>
+  <script src="store-backend.js?v=20261217-1"></script>
   <script src="account-licensing.js"></script>
-  <script src="account.js?v=20261115-4"></script>
+  <script src="account.js?v=20261217-1"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (function(){
@@ -744,12 +746,57 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
       btn.appendChild(f); btn.appendChild(n); btn.appendChild(d);
       btn.setAttribute('aria-label', txt('label')+': '+(lang==='en'?selected[1]:selected[2])+' +'+selected[3]);
     }
+    function findCountryFor(digits){
+      var best = null;
+      COUNTRIES.forEach(function(c){
+        if(digits.indexOf(c[3]) !== 0) return;
+        if(!best || c[3].length > best[3].length) best = c;
+      });
+      if(selected && digits.indexOf(selected[3]) === 0 && (!best || best[3].length <= selected[3].length)) best = selected;
+      return best;
+    }
+    function normalizePhone(raw){
+      var value = String(raw || '');
+      var lastPlus = value.lastIndexOf('+');
+      var intl = null;
+      if(lastPlus !== -1){
+        intl = value.slice(lastPlus + 1).replace(/\D/g, '');
+      } else {
+        var allDigits = value.replace(/\D/g, '');
+        if(allDigits.indexOf('00') === 0) intl = allDigits.slice(2);
+      }
+      if(intl !== null){
+        if(!intl) return { country: null, local: '', international: true };
+        var match = findCountryFor(intl);
+        if(!match) return { country: null, local: intl, international: true };
+        var local = intl.slice(match[3].length).replace(/^0+/, '');
+        if(local.indexOf('00') === 0){
+          var second = local.slice(2);
+          var secondMatch = findCountryFor(second);
+          if(secondMatch) return { country: secondMatch, local: second.slice(secondMatch[3].length).replace(/^0+/, ''), international: true };
+        }
+        return { country: match, local: local, international: true };
+      }
+      var digits = value.replace(/\D/g, '');
+      if(selected && digits.indexOf(selected[3]) === 0) digits = digits.slice(selected[3].length);
+      return { country: selected, local: digits.replace(/^0+/, ''), international: false };
+    }
     function applyDial(prevDial){
       if(!isActive()) return;
-      var digits = (input.value||'').replace(/\D/g,'');
-      if(prevDial && digits.indexOf(prevDial) === 0) digits = digits.slice(prevDial.length);
-      else if(digits.indexOf(selected[3]) === 0) digits = digits.slice(selected[3].length);
-      input.value = digits ? '+'+selected[3]+digits : '+'+selected[3];
+      var digits = (input.value || '').replace(/\D/g, '');
+      var local = null;
+      if(prevDial && digits.indexOf(prevDial) === 0){
+        local = digits.slice(prevDial.length).replace(/^0+/, '');
+      } else {
+        var normalized = normalizePhone(input.value);
+        if(normalized.international && !normalized.country){
+          input.value = normalized.local ? '+'+normalized.local : '+'+selected[3];
+          input.placeholder = '+'+selected[3]+'…';
+          return;
+        }
+        local = normalized.local;
+      }
+      input.value = local ? '+'+selected[3]+local : '+'+selected[3];
       input.placeholder = '+'+selected[3]+'…';
     }
     function renderList(q){
@@ -783,22 +830,31 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
     input.addEventListener('input', function(){
       if(!isActive()) return;
       var pos = input.selectionStart;
-      var digits = (input.value||'').replace(/\D/g,'');
-      var local = digits.indexOf(selected[3]) === 0 ? digits.slice(selected[3].length) : digits;
-      var next = local ? '+'+selected[3]+local : '+'+selected[3];
+      var normalized = normalizePhone(input.value);
+      if(normalized.country && normalized.country !== selected){
+        selected = normalized.country;
+        controls.forEach(function(x){ if(x) x.render(); });
+      }
+      var next;
+      if(normalized.international && !normalized.country) next = normalized.local ? '+'+normalized.local : '+'+selected[3];
+      else next = normalized.local ? '+'+selected[3]+normalized.local : '+'+selected[3];
       if(next !== input.value){ input.value = next; if(pos!==null) input.setSelectionRange(next.length,next.length); }
     });
     input.addEventListener('focus', function(){ if(isActive() && !/^\+\d/.test(input.value)) applyDial(); });
-    function refresh(prevDial){
+    function render(){
       renderBtn();
       search.setAttribute('aria-label', txt('search'));
       search.placeholder=txt('search');
       if(open) renderList(search.value);
+    }
+    function refresh(prevDial){
+      render();
       applyDial(prevDial);
     }
     renderBtn();
     return {
       refresh: refresh,
+      render: render,
       close: close,
       host: host,
       methodBtn: methodBtn,

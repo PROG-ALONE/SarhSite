@@ -147,9 +147,9 @@
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
     const isPhone = /^\+[1-9]\d{7,14}$/.test(value);
     if (method === "email" && !isEmail) throw new Error(t("auth.invalidEmail", "أدخل بريداً إلكترونياً صحيحاً."));
-    if (method === "phone" && !isPhone) throw new Error(t("auth.invalidPhone", "أدخل رقماً دولياً بصيغة +964…"));
+    if (method === "phone" && !isPhone) throw new Error(t("auth.invalidPhone", "أدخل رقماً دولياً صحيحاً (مثال: +9647701234567)."));
     if (!["email", "phone"].includes(method) && !isEmail && !isPhone) {
-      throw new Error(t("auth.invalidIdentity", "أدخل بريداً صحيحاً أو رقماً دولياً بصيغة +964…"));
+      throw new Error(t("auth.invalidIdentity", "أدخل بريداً صحيحاً أو رقماً دولياً صحيحاً (مثال: +9647701234567)."));
     }
 
     const { error } = await client().auth.signInWithOtp({
@@ -204,6 +204,31 @@
     return data.user;
   }
 
+  async function resendOtp() {
+    return withAuthOperation(() => resendOtpUnlocked());
+  }
+
+  async function resendOtpUnlocked() {
+    if (!pendingAuth) throw new Error(t("auth.requestOtpFirst", "اطلب رمز تحقق جديداً أولاً."));
+    const attempt = pendingAuth;
+    let error = null;
+    if (attempt.purpose === "signup") {
+      const payload = { type: attempt.isEmail ? "signup" : "sms" };
+      payload[attempt.isEmail ? "email" : "phone"] = attempt.identity;
+      ({ error } = await client().auth.resend(payload));
+    } else {
+      ({ error } = await client().auth.signInWithOtp({
+        [attempt.isEmail ? "email" : "phone"]: attempt.identity,
+        options: {
+          shouldCreateUser: true,
+          data: attempt.username ? { username: attempt.username } : {},
+        },
+      }));
+    }
+    if (error) throw error;
+    return { channel: attempt.isEmail ? t("auth.emailChannel", "البريد الإلكتروني") : t("auth.phoneChannel", "الهاتف") };
+  }
+
   async function currentUser() {
     const auth = client().auth;
     const { data: sessionData, error: sessionError } = await auth.getSession();
@@ -240,8 +265,8 @@
       const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
       const isPhone = /^\+[1-9]\d{7,14}$/.test(value);
       if (method === "email" && !isEmail) throw new Error(t("auth.invalidEmail", "أدخل بريداً إلكترونياً صحيحاً."));
-      if (method === "phone" && !isPhone) throw new Error(t("auth.invalidPhone", "أدخل رقماً دولياً بصيغة +964…"));
-      if (![ "email", "phone" ].includes(method) && !isEmail && !isPhone) throw new Error(t("auth.invalidIdentity", "أدخل بريداً صحيحاً أو رقماً دولياً بصيغة +964…"));
+      if (method === "phone" && !isPhone) throw new Error(t("auth.invalidPhone", "أدخل رقماً دولياً صحيحاً (مثال: +9647701234567)."));
+      if (![ "email", "phone" ].includes(method) && !isEmail && !isPhone) throw new Error(t("auth.invalidIdentity", "أدخل بريداً صحيحاً أو رقماً دولياً صحيحاً (مثال: +9647701234567)."));
 
       const payload = { password: secret, options: { data: name ? { username: name } : {} } };
       payload[isEmail ? "email" : "phone"] = value;
@@ -265,8 +290,8 @@
       const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
       const isPhone = /^\+[1-9]\d{7,14}$/.test(value);
       if (method === "email" && !isEmail) throw new Error(t("auth.invalidEmail", "أدخل بريداً إلكترونياً صحيحاً."));
-      if (method === "phone" && !isPhone) throw new Error(t("auth.invalidPhone", "أدخل رقماً دولياً بصيغة +964…"));
-      if (![ "email", "phone" ].includes(method) && !isEmail && !isPhone) throw new Error(t("auth.invalidIdentity", "أدخل بريداً صحيحاً أو رقماً دولياً بصيغة +964…"));
+      if (method === "phone" && !isPhone) throw new Error(t("auth.invalidPhone", "أدخل رقماً دولياً صحيحاً (مثال: +9647701234567)."));
+      if (![ "email", "phone" ].includes(method) && !isEmail && !isPhone) throw new Error(t("auth.invalidIdentity", "أدخل بريداً صحيحاً أو رقماً دولياً صحيحاً (مثال: +9647701234567)."));
 
       const payload = { password: secret };
       payload[isEmail ? "email" : "phone"] = value;
@@ -606,6 +631,7 @@
     getProductUrl,
     requestOtp,
     verifyOtp,
+    resendOtp,
     signUpWithPassword,
     signInWithPassword,
     signInWithGoogle,

@@ -55,6 +55,28 @@
     accountStatus.dataset.state = state;
   }
 
+  function idleButtonLabel(button) {
+    if (button === loginBtn) return useOtpLogin?.checked ? t("auth.loginSendCode", "دخول (سيُرسل رمز)") : t("auth.loginButton", "دخول");
+    if (button === requestLoginOtpBtn) return t("auth.requestOtp", "إرسال رمز التحقق");
+    if (button === registerBtn) return t("auth.registerButton", "إنشاء حساب");
+    if (button === verifyButton) return t("auth.verifyButton", "تأكيد");
+    if (button === resendOtpBtn) return t("auth.resendOtp", "إعادة إرسال الرمز");
+    return button.textContent;
+  }
+
+  function setButtonLoading(button, loading, loadingKey, loadingFallback) {
+    if (!button) return;
+    if (loading) {
+      button.textContent = t(loadingKey, loadingFallback);
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+    } else {
+      button.removeAttribute("aria-busy");
+      button.textContent = idleButtonLabel(button);
+      button.disabled = !backendReady;
+    }
+  }
+
   function showSignedOut() {
     currentUser = null;
     accountLoadGeneration++;
@@ -337,6 +359,7 @@
   const registerBtn = document.getElementById("registerBtn");
   const useOtpLogin = document.getElementById("useOtpLogin");
   const requestLoginOtpBtn = document.getElementById("requestLoginOtpBtn");
+  const resendOtpBtn = document.getElementById("resendOtpBtn");
   const backToIdentity = document.getElementById("backToIdentity");
 
   let registerMethod = "email";
@@ -393,26 +416,40 @@
     loginBtn.textContent = useOtp ? t("auth.loginSendCode", "دخول (سيُرسل رمز)") : t("auth.loginButton", "دخول");
   });
 
-  requestLoginOtpBtn.addEventListener("click", async () => {
+  async function requestLoginCode() {
     if (!backendReady) {
       setStatus(t("auth.backendNotReady", "Supabase غير مهيّأ؛ لم تُرسل أي بيانات."), "error");
       return;
     }
-    requestLoginOtpBtn.disabled = true;
+    const useOtp = useOtpLogin.checked;
+    setButtonLoading(requestLoginOtpBtn, true, "auth.sendingCode", "جارٍ الإرسال…");
+    if (useOtp) {
+      loginBtn.disabled = true;
+      loginBtn.setAttribute("aria-busy", "true");
+    }
+    setStatus(t("auth.sendingCodeStatus", "جارٍ إرسال رمز التحقق…"), "loading");
     try {
       const result = await window.SarhStore.requestOtp(loginIdentity.value, "", authMethod);
       verificationPurpose = "login";
       loginForm.hidden = true;
       verifyForm.hidden = false;
-      verifyHint.textContent = t("auth.otpSentTo", "أرسلنا رمز تحقق إلى {channel}.").replace("{channel}", result.channel);
+      accountOtp.value = "";
+      const message = t("auth.otpSentTo", "أرسلنا رمز تحقق إلى {channel}.").replace("{channel}", result.channel);
+      verifyHint.textContent = message;
       accountOtp.focus();
-      setStatus(t("auth.otpSentTo", "أرسلنا رمز تحقق إلى {channel}.").replace("{channel}", result.channel), "success");
+      setStatus(message, "success");
     } catch (error) {
       setStatus(error.message || t("auth.otpSendFailed", "تعذّر إرسال رمز التحقق."), "error");
     } finally {
-      requestLoginOtpBtn.disabled = !backendReady;
+      setButtonLoading(requestLoginOtpBtn, false);
+      if (useOtp) {
+        loginBtn.removeAttribute("aria-busy");
+        loginBtn.disabled = !backendReady;
+      }
     }
-  });
+  }
+
+  requestLoginOtpBtn.addEventListener("click", requestLoginCode);
 
   loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -421,10 +458,11 @@
       return;
     }
     if (useOtpLogin.checked) {
-      requestLoginOtpBtn.click();
+      requestLoginCode();
       return;
     }
-    loginBtn.disabled = true;
+    setButtonLoading(loginBtn, true, "auth.signingIn", "جارٍ تسجيل الدخول…");
+    setStatus(t("auth.signingIn", "جارٍ تسجيل الدخول…"), "loading");
     try {
       const user = await window.SarhStore.signInWithPassword(loginIdentity.value, loginPassword.value, authMethod);
       await showSignedInUser(user);
@@ -432,7 +470,7 @@
     } catch (error) {
       setStatus(error.message || t("auth.loginFailed", "تعذّر تسجيل الدخول."), "error");
     } finally {
-      loginBtn.disabled = !backendReady;
+      setButtonLoading(loginBtn, false);
     }
   });
 
@@ -446,7 +484,8 @@
       setStatus(t("auth.passwordMismatch", "كلمتا المرور غير متطابقتين."), "error");
       return;
     }
-    registerBtn.disabled = true;
+    setButtonLoading(registerBtn, true, "auth.creatingAccount", "جارٍ إنشاء الحساب…");
+    setStatus(t("auth.creatingAccount", "جارٍ إنشاء الحساب…"), "loading");
     try {
       const result = await window.SarhStore.signUpWithPassword(
         registerIdentity.value,
@@ -458,9 +497,11 @@
         verificationPurpose = "signup";
         registerForm.hidden = true;
         verifyForm.hidden = false;
-        verifyHint.textContent = t("auth.activationSentTo", "أرسلنا رمز تفعيل إلى {channel}.").replace("{channel}", result.channel);
+        accountOtp.value = "";
+        const message = t("auth.activationSentTo", "أرسلنا رمز تفعيل إلى {channel}.").replace("{channel}", result.channel);
+        verifyHint.textContent = message;
         accountOtp.focus();
-        setStatus(t("auth.activationSentTo", "أرسلنا رمز تفعيل إلى {channel}.").replace("{channel}", result.channel), "success");
+        setStatus(message, "success");
       } else if (result.user) {
         await showSignedInUser(result.user);
         if (returnTo === "index.html") location.replace("index.html");
@@ -468,7 +509,7 @@
     } catch (error) {
       setStatus(error.message || t("auth.registerFailed", "تعذّر إنشاء الحساب."), "error");
     } finally {
-      registerBtn.disabled = !backendReady;
+      setButtonLoading(registerBtn, false);
     }
   });
 
@@ -478,7 +519,8 @@
       setStatus(t("auth.backendNotReady", "Supabase غير مهيّأ؛ لم تُرسل أي بيانات."), "error");
       return;
     }
-    verifyButton.disabled = true;
+    setButtonLoading(verifyButton, true, "auth.verifyingCode", "جارٍ تأكيد الرمز…");
+    setStatus(t("auth.verifyingCode", "جارٍ تأكيد الرمز…"), "loading");
     try {
       const code = accountOtp.value;
       const user = verificationPurpose === "signup"
@@ -489,13 +531,41 @@
     } catch (error) {
       setStatus(error.message || t("auth.verifyFailed", "تعذّر تأكيد الرمز."), "error");
     } finally {
-      verifyButton.disabled = false;
+      setButtonLoading(verifyButton, false);
+    }
+  });
+
+  resendOtpBtn.addEventListener("click", async () => {
+    if (!backendReady) {
+      setStatus(t("auth.backendNotReady", "Supabase غير مهيّأ؛ لم تُرسل أي بيانات."), "error");
+      return;
+    }
+    if (typeof window.SarhStore?.resendOtp !== "function") {
+      setStatus(t("auth.resendFailed", "تعذّرت إعادة إرسال الرمز."), "error");
+      return;
+    }
+    setButtonLoading(resendOtpBtn, true, "auth.resendingCode", "جارٍ إعادة الإرسال…");
+    setStatus(t("auth.sendingCodeStatus", "جارٍ إرسال رمز التحقق…"), "loading");
+    try {
+      const result = await window.SarhStore.resendOtp();
+      const isSignup = verificationPurpose === "signup";
+      const message = t(
+        isSignup ? "auth.activationResentTo" : "auth.otpResentTo",
+        isSignup ? "أعدنا إرسال رمز التفعيل إلى {channel}." : "أعدنا إرسال رمز التحقق إلى {channel}.",
+      ).replace("{channel}", result.channel);
+      verifyHint.textContent = message;
+      setStatus(message, "success");
+    } catch (error) {
+      setStatus(error.message || t("auth.resendFailed", "تعذّرت إعادة إرسال الرمز."), "error");
+    } finally {
+      setButtonLoading(resendOtpBtn, false);
     }
   });
 
   backToIdentity.addEventListener("click", () => {
     verifyForm.hidden = true;
-    showView("login");
+    accountOtp.value = "";
+    showView(verificationPurpose === "signup" ? "register" : "login");
     setStatus(t("auth.enterCredentialsForNewCode", "أدخل بيانات الدخول لطلب رمز جديد."));
   });
 
