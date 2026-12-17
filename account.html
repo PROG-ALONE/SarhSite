@@ -134,6 +134,8 @@ main{width:min(100% - 24px,760px);margin:clamp(24px,6vh,56px) auto 56px}
 .account-method-tabs button:hover,.account-refresh:hover{background:var(--surface-strong);transform:translateY(-1px)}
 .account-form button:disabled,.account-panel button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .account-status{min-height:1.6em;margin:14px 0 0;color:var(--muted);font-size:14px}
+.lock-slot{width:min(100%,300px);height:190px;margin:0 auto 2px}
+@media(max-width:900px){.lock-slot{height:150px;width:min(100%,220px)}}
 main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;max-width:1200px;margin:0 auto;padding:24px;min-height:100vh}
 .account-hero,.account-settings{grid-column:1}
 .account-panel{grid-column:2}
@@ -182,13 +184,15 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
 </style>
 </head>
 <body>
-<canvas id="three-scene" style="position:fixed;inset:0;z-index:0;pointer-events:none"></canvas>
+<canvas id="three-scene" aria-hidden="true" style="position:fixed;inset:0;z-index:0;pointer-events:none"></canvas>
   <header class="account-top"><div>
     <a class="account-brand" href="index.html"><img src="sarh-identity-v14/profile-1080x1080.png" alt=""><strong data-i18n="site.title">حساب صَرح</strong></a>
     <a class="account-home" href="index.html" data-i18n="nav.backToStore">العودة إلى المتجر</a>
+    <button class="theme-toggle" id="sfxToggle" type="button" aria-pressed="true" aria-label="تشغيل/كتم الصوت" title="الصوت">♪</button>
   </div></header>
   <main id="login">
     <header class="account-hero">
+      <div class="lock-slot" id="lockSlot" aria-hidden="true"></div>
       <p class="eyebrow" data-i18n="account.eyebrow">حسابك عند صَرح</p>
       <h1 data-i18n="account.title">تسجيل أو تسجيل دخول</h1>
       <p data-i18n="account.subtitle">اختر البريد أو الهاتف، وأكّد الدخول برمز لمرة واحدة. طلباتك وروابط الدفع وأكوادك تظهر هنا.</p>
@@ -313,48 +317,358 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (function(){
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { var c=document.getElementById('three-scene'); if(c) c.style.display='none'; return; }
-  try {
-  const canvas = document.getElementById('three-scene');
-  if (!canvas || !window.THREE) return;
-  const THREE = window.THREE;
-  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 100);
-  camera.position.z = 6;
-  const ambient = new THREE.AmbientLight(0xffffff,0.6);
-  scene.add(ambient);
-  const point = new THREE.PointLight(0x7c9cff,1.2,20);
-  point.position.set(3,3,4);
-  scene.add(point);
-  const torus = new THREE.Mesh(new THREE.TorusKnotGeometry(1.2,0.35,120,16), new THREE.MeshStandardMaterial({color:0x7c9cff, metalness:.4, roughness:.2, transparent:true, opacity:.85}));
-  scene.add(torus);
-  const particles = new THREE.BufferGeometry();
-  const count=600;
-  const pos=new Float32Array(count*3);
-  for(let i=0;i<count*3;i++) pos[i]=(Math.random()-0.5)*12;
-  particles.setAttribute('position', new THREE.BufferAttribute(pos,3));
-  const pMat=new THREE.PointsMaterial({color:0xb8c6ff,size:.03,transparent:true,opacity:.7});
-  const points=new THREE.Points(particles,pMat);
-  scene.add(points);
-  let mx=0,my=0;
-  window.addEventListener('mousemove',e=>{ mx=(e.clientX/window.innerWidth-.5)*2; my=(e.clientY/window.innerHeight-.5)*2; });
-  function animate(){
-    requestAnimationFrame(animate);
-    torus.rotation.x += .003; torus.rotation.y += .004;
-    torus.position.x = mx*0.6; torus.position.y = -my*0.4;
-    points.rotation.y += .0008;
-    point.position.x = mx*4; point.position.y = -my*3;
-    camera.position.x += (mx*0.5-camera.position.x)*.05;
-    camera.position.y += (-my*0.5-camera.position.y)*.05;
-    renderer.render(scene,camera);
+  var canvas = document.getElementById('three-scene');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---- Sound effects: generated with WebAudio, created only after a user gesture ---- */
+  var SFX = (function(){
+    var ctx = null, muted = false;
+    try { muted = localStorage.getItem('sarh.sfx.muted') === '1'; } catch(e){}
+    function unlock(){
+      if (ctx) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try { ctx = new AC(); } catch(e){ ctx = null; }
+    }
+    function tone(freq, dur, type, gainV, delay){
+      if (muted || !ctx) return;
+      try {
+        if (ctx.state === 'suspended') ctx.resume();
+        var t0 = ctx.currentTime + (delay || 0);
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type || 'sine';
+        o.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(gainV || 0.06, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t0); o.stop(t0 + dur + 0.02);
+      } catch(e){}
+    }
+    return {
+      unlock: unlock,
+      isMuted: function(){ return muted; },
+      setMuted: function(v){
+        muted = !!v;
+        try { localStorage.setItem('sarh.sfx.muted', muted ? '1' : '0'); } catch(e){}
+      },
+      play: function(name){
+        if (muted || !ctx) return;
+        if (name === 'click') tone(520, 0.06, 'triangle', 0.05);
+        else if (name === 'tab') { tone(392, 0.07, 'sine', 0.05); tone(587, 0.09, 'sine', 0.045, 0.05); }
+        else if (name === 'otp') tone(720, 0.05, 'sine', 0.035);
+        else if (name === 'success') { tone(523, 0.16, 'triangle', 0.06); tone(659, 0.16, 'triangle', 0.055, 0.09); tone(880, 0.32, 'triangle', 0.06, 0.18); }
+        else if (name === 'error') { tone(196, 0.2, 'sawtooth', 0.035); tone(147, 0.28, 'sawtooth', 0.03, 0.09); }
+      }
+    };
+  })();
+  window.addEventListener('pointerdown', function(){ SFX.unlock(); }, {passive:true});
+  window.addEventListener('keydown', function(){ SFX.unlock(); }, {passive:true});
+  var sfxBtn = document.getElementById('sfxToggle');
+  function syncSfxBtn(){
+    if (!sfxBtn) return;
+    var m = SFX.isMuted();
+    sfxBtn.setAttribute('aria-pressed', m ? 'false' : 'true');
+    sfxBtn.textContent = m ? '✕' : '♪';
+    sfxBtn.style.opacity = m ? '.6' : '1';
   }
-  animate();
-  window.addEventListener('resize',()=>{renderer.setSize(window.innerWidth,window.innerHeight);camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden) renderer.setAnimationLoop(null);});
-  } catch(e){ var c=document.getElementById('three-scene'); if(c) c.style.display='none'; console.warn('WebGL unavailable', e); }
+  syncSfxBtn();
+  if (sfxBtn) sfxBtn.addEventListener('click', function(){
+    SFX.unlock(); SFX.setMuted(!SFX.isMuted()); syncSfxBtn(); if (!SFX.isMuted()) SFX.play('click');
+  });
+
+  // Hide the canvas cleanly. Used for reduced motion, missing Three.js and WebGL failure.
+  function hideCanvas(){
+    if (!canvas) return;
+    canvas.style.display = 'none';
+    canvas.setAttribute('aria-hidden', 'true');
+  }
+  var stopScene = hideCanvas;
+  var motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (motionQuery.addEventListener) {
+    motionQuery.addEventListener('change', function(e){ if (e.matches) stopScene(); });
+  }
+
+  if (reduce || !window.THREE) {
+    hideCanvas();
+  } else {
+    try {
+      var THREE = window.THREE;
+      var renderer = new THREE.WebGLRenderer({canvas:canvas, alpha:true, antialias:true});
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setClearColor(0x000000, 0);
+      var scene = new THREE.Scene();
+      var camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 100);
+      camera.position.set(0, 0, 6.2);
+
+      var ambient = new THREE.AmbientLight(0xbfd0ff, 0.75);
+      scene.add(ambient);
+      var point = new THREE.PointLight(0x7c9cff, 1.4, 24);
+      point.position.set(3, 3, 4);
+      scene.add(point);
+      var lockRoot = new THREE.Group();
+      scene.add(lockRoot);
+
+      var bodyMat = new THREE.MeshStandardMaterial({color:0x4f7dff, metalness:0.55, roughness:0.22, emissive:0x1a2f80, emissiveIntensity:0.6, transparent:true, opacity:0.95});
+      var body = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.95, 0.4), bodyMat);
+      lockRoot.add(body);
+
+      var shackleMat = new THREE.MeshStandardMaterial({color:0x8fd4ff, metalness:0.7, roughness:0.18, emissive:0x1f5fa8, emissiveIntensity:0.5});
+      var shackle = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.085, 16, 48, Math.PI), shackleMat);
+      shackle.position.y = 0.46;
+      lockRoot.add(shackle);
+
+      var keyhole = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 20), new THREE.MeshBasicMaterial({color:0x0b1740}));
+      keyhole.position.set(0, -0.05, 0.21);
+      lockRoot.add(keyhole);
+      var keyStem = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.03), new THREE.MeshBasicMaterial({color:0x0b1740}));
+      keyStem.position.set(0, -0.17, 0.21);
+      lockRoot.add(keyStem);
+
+      var ringMat1 = new THREE.MeshBasicMaterial({color:0x38d6ff, transparent:true, opacity:0.35});
+      var ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.012, 8, 140), ringMat1);
+      ring1.rotation.x = 1.1;
+      lockRoot.add(ring1);
+      var ringMat2 = new THREE.MeshBasicMaterial({color:0xc45cff, transparent:true, opacity:0.28});
+      var ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.01, 8, 140), ringMat2);
+      ring2.rotation.x = 0.9; ring2.rotation.y = 0.6;
+      lockRoot.add(ring2);
+
+      var count = window.innerWidth < 700 ? 220 : 520;
+      var pGeo = new THREE.BufferGeometry();
+      var pPos = new Float32Array(count * 3);
+      for (var i = 0; i < count * 3; i++) pPos[i] = (Math.random() - 0.5) * 16;
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      var pMat = new THREE.PointsMaterial({color:0xb8c6ff, size:0.035, transparent:true, opacity:0.65, depthWrite:false});
+      var points = new THREE.Points(pGeo, pMat);
+      scene.add(points);
+
+      // success burst particles
+      var bCount = 90;
+      var bGeo = new THREE.BufferGeometry();
+      var bPos = new Float32Array(bCount * 3);
+      var bVel = [];
+      for (var j = 0; j < bCount; j++) { bVel.push(new THREE.Vector3((Math.random()-0.5)*2.6, (Math.random()-0.5)*2.6, (Math.random()-0.5)*2.6)); }
+      bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+      var bMat = new THREE.PointsMaterial({color:0x8ff6ff, size:0.07, transparent:true, opacity:0, depthWrite:false});
+      var burst = new THREE.Points(bGeo, bMat);
+      scene.add(burst);
+      var burstLife = 0;
+
+      var slot = document.getElementById('lockSlot');
+      var baseX = 0, baseY = 0, lockScale = 1;
+      function placeLock(){
+        var halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+        var halfW = halfH * camera.aspect;
+        if (slot) {
+          var sr = slot.getBoundingClientRect();
+          var scx = sr.left + sr.width / 2, scy = sr.top + sr.height / 2;
+          baseX = ((scx / window.innerWidth) * 2 - 1) * halfW;
+          baseY = (1 - (scy / window.innerHeight) * 2) * halfH;
+          var wpp = (2 * halfH) / window.innerHeight;
+          lockScale = Math.max(0.1, Math.min((sr.width * wpp) / 3.0, (sr.height * wpp) / 1.9));
+        } else {
+          baseX = 0; baseY = 0; lockScale = 1;
+        }
+        baseY += 0.16 * lockScale; // small upward offset so rings stay clear of the text
+        lockRoot.scale.setScalar(lockScale);
+        lockRoot.position.x = baseX;
+        lockRoot.position.y = baseY;
+      }
+      placeLock();
+      var state = 'idle';
+      var openTarget = 0, shakeUntil = 0, resetTimer = 0;
+      var mx = 0, my = 0, tx = 0, ty = 0;
+      var viewState = 'idle';
+
+      var colors = {
+        idle:    {c:0x4f7dff, e:0x1a2f80},
+        email:   {c:0x2ea8ff, e:0x14508c},
+        otp:     {c:0x9a5cff, e:0x3a1f8c},
+        register:{c:0x21c7b7, e:0x0e5b56},
+        error:   {c:0xff5a6e, e:0x7a1626},
+        success: {c:0x3dffb0, e:0x0f7a55}
+      };
+
+      function applyColor(name){
+        var c = colors[name] || colors.idle;
+        bodyMat.color.setHex(c.c);
+        bodyMat.emissive.setHex(c.e);
+        shackleMat.color.setHex(c.c);
+        shackleMat.emissive.setHex(c.e);
+      }
+
+      function setState(name){
+        state = name;
+        applyColor(name);
+        if (name === 'success') {
+          openTarget = 1;
+          burstLife = 1;
+          bMat.opacity = 0.9;
+          for (var k = 0; k < bCount; k++) {
+            bPos[k*3] = 0; bPos[k*3+1] = 0; bPos[k*3+2] = 0;
+            bVel[k].set((Math.random()-0.5)*2.6, (Math.random()-0.5)*2.6, (Math.random()-0.5)*2.6);
+          }
+          bGeo.attributes.position.needsUpdate = true;
+        } else if (name === 'error') {
+          openTarget = 0;
+          shakeUntil = performance.now() + 450;
+          clearTimeout(resetTimer);
+          resetTimer = setTimeout(function(){ setState(viewState); }, 2200);
+        } else {
+          openTarget = 0;
+        }
+      }
+
+      function setViewState(name){
+        viewState = name;
+        if (state !== 'success' && state !== 'error') setState(name);
+      }
+
+      window.addEventListener('mousemove', function(e){
+        mx = (e.clientX / window.innerWidth - 0.5) * 2;
+        my = (e.clientY / window.innerHeight - 0.5) * 2;
+      }, {passive:true});
+      window.addEventListener('touchmove', function(e){
+        if (!e.touches || !e.touches[0]) return;
+        mx = (e.touches[0].clientX / window.innerWidth - 0.5) * 2;
+        my = (e.touches[0].clientY / window.innerHeight - 0.5) * 2;
+      }, {passive:true});
+
+      var openAmount = 0;
+      function animate(now){
+        var t = now * 0.001;
+        tx += (mx - tx) * 0.06;
+        ty += (my - ty) * 0.06;
+
+        // gentle automatic float when the pointer is still (mobile included)
+        var idleX = Math.sin(t * 0.45) * 0.12;
+        var idleY = Math.cos(t * 0.35) * 0.08;
+        lockRoot.rotation.y = tx * 0.24 + idleX * 0.2;
+        lockRoot.rotation.x = -ty * 0.16 + idleY * 0.14;
+
+        // Keep the lock over its reserved slot so it never covers text or buttons.
+        lockRoot.position.x = baseX + tx * 0.04;
+        lockRoot.position.y = baseY - ty * 0.03 + Math.sin(t * 0.8) * 0.02;
+
+        openAmount += (openTarget - openAmount) * 0.07;
+        shackle.position.y = 0.46 + openAmount * 0.42;
+        shackle.rotation.z = openAmount * 0.5;
+
+        ring1.rotation.z = t * 0.35;
+        ring2.rotation.z = -t * 0.22;
+        ring2.rotation.x = 0.9 + Math.sin(t * 0.3) * 0.1;
+        points.rotation.y = t * 0.02;
+        points.rotation.x = Math.sin(t * 0.12) * 0.04;
+
+        point.position.x = tx * 4.5;
+        point.position.y = -ty * 3.5;
+        point.intensity = 1.25 + Math.sin(t * 1.6) * 0.15;
+        camera.position.x += (tx * 0.12 - camera.position.x) * 0.04;
+        camera.position.y += (-ty * 0.12 - camera.position.y) * 0.04;
+
+        if (now < shakeUntil) {
+          lockRoot.position.x += (Math.random() - 0.5) * 0.09;
+          lockRoot.rotation.z = (Math.random() - 0.5) * 0.05;
+        } else {
+          lockRoot.rotation.z += (0 - lockRoot.rotation.z) * 0.12;
+        }
+
+        if (burstLife > 0.001) {
+          burstLife *= 0.965;
+          bMat.opacity = burstLife * 0.9;
+          for (var q = 0; q < bCount; q++) {
+            bPos[q*3] += bVel[q].x * 0.035;
+            bPos[q*3+1] += bVel[q].y * 0.035;
+            bPos[q*3+2] += bVel[q].z * 0.035;
+          }
+          bGeo.attributes.position.needsUpdate = true;
+        } else { bMat.opacity = 0; }
+
+        renderer.render(scene, camera);
+      }
+      renderer.setAnimationLoop(animate);
+
+      function onResize(){
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        placeLock();
+      }
+      window.addEventListener('resize', onResize);
+      window.addEventListener('scroll', placeLock, {passive:true});
+      document.addEventListener('visibilitychange', function(){
+        if (document.hidden) { renderer.setAnimationLoop(null); }
+        else { renderer.setAnimationLoop(animate); }
+      });
+
+      stopScene = function(){
+        renderer.setAnimationLoop(null);
+        hideCanvas();
+      };
+      canvas.addEventListener('webglcontextlost', function(ev){
+        ev.preventDefault();
+        stopScene();
+      }, false);
+
+      // ---- Real auth DOM hooks (visual + sound only) ----
+      var statusEl = document.getElementById('accountStatus');
+      if (statusEl) {
+        new MutationObserver(function(){
+          var st = statusEl.getAttribute('data-state');
+          // Only real auth failures change the lock here.
+          // "success" can also mean "OTP sent" or "signed out", so it must NOT open the lock.
+          if (st === 'error') { SFX.play('error'); setState('error'); }
+        }).observe(statusEl, {attributes:true, attributeFilter:['data-state']});
+      }
+      // The lock opens only when the real signed-in dashboard becomes visible.
+      var dashboardEl = document.getElementById('accountDashboard');
+      if (dashboardEl) {
+        new MutationObserver(function(){
+          if (!dashboardEl.hidden) {
+            SFX.play('success');
+            setState('success');
+          } else if (state === 'success') {
+            setViewState('email');
+          }
+        }).observe(dashboardEl, {attributes:true, attributeFilter:['hidden']});
+      }
+      var loginForm = document.getElementById('loginForm');
+      var registerForm = document.getElementById('registerForm');
+      var verifyForm = document.getElementById('verifyForm');
+      function syncView(){
+        if (verifyForm && !verifyForm.hidden) setViewState('otp');
+        else if (registerForm && !registerForm.hidden) setViewState('register');
+        else if (loginForm && !loginForm.hidden) setViewState('email');
+      }
+      [loginForm, registerForm, verifyForm].forEach(function(f){
+        if (!f) return;
+        new MutationObserver(syncView).observe(f, {attributes:true, attributeFilter:['hidden']});
+      });
+      var otpEl = document.getElementById('accountOtp');
+      if (otpEl) otpEl.addEventListener('input', function(){ SFX.play('otp'); });
+      document.querySelectorAll('.auth-tab').forEach(function(b){
+        b.addEventListener('click', function(){ SFX.play('tab'); setTimeout(syncView, 0); });
+      });
+      document.querySelectorAll('[data-account-method],[data-register-method]').forEach(function(b){
+        b.addEventListener('click', function(){ SFX.play('click'); });
+      });
+      var useOtp = document.getElementById('useOtpLogin');
+      if (useOtp) useOtp.addEventListener('change', function(){ SFX.play('tab'); setViewState(useOtp.checked ? 'otp' : 'email'); });
+      var googleBtn = document.getElementById('googleBtn');
+      if (googleBtn) googleBtn.addEventListener('click', function(){ SFX.play('click'); setViewState('email'); });
+      var backBtn = document.getElementById('backToIdentity');
+      if (backBtn) backBtn.addEventListener('click', function(){ SFX.play('click'); });
+      var reqOtp = document.getElementById('requestLoginOtpBtn');
+      if (reqOtp) reqOtp.addEventListener('click', function(){ SFX.play('tab'); });
+
+      syncView();
+    } catch(e) {
+      hideCanvas();
+      console.warn('WebGL unavailable', e);
+    }
+  }
 })();
 </script>
 </body>
