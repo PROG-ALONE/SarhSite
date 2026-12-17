@@ -310,7 +310,13 @@
         provider: "google",
         options: { redirectTo: window.location.href },
       });
-      if (error) throw error;
+      if (error) {
+        const message = String(error.message || "");
+        if (/unsupported provider|provider is not enabled/i.test(message)) {
+          throw new Error(t("auth.googleNotEnabled", "تسجيل الدخول عبر Google غير مفعّل في Supabase؛ فعّله من لوحة التحكم (Authentication → Providers → Google)."));
+        }
+        throw error;
+      }
       return data;
     });
   }
