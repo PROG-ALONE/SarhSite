@@ -76,7 +76,7 @@
         auth: {
           autoRefreshToken: true,
           persistSession: true,
-          detectSessionInUrl: false,
+          detectSessionInUrl: true,
           storage: window.localStorage,
         },
       },
@@ -157,6 +157,7 @@
       options: {
         shouldCreateUser: true,
         data: name ? { username: name } : {},
+        ...(isEmail && window.location ? { emailRedirectTo: `${String(window.location.origin || "").replace(/\/+$/, "")}/account.html` } : {}),
       },
     });
     if (error) throw error;
@@ -222,6 +223,7 @@
         options: {
           shouldCreateUser: true,
           data: attempt.username ? { username: attempt.username } : {},
+          ...(attempt.isEmail && window.location ? { emailRedirectTo: `${String(window.location.origin || "").replace(/\/+$/, "")}/account.html` } : {}),
         },
       }));
     }
