@@ -8,233 +8,72 @@
   <script src="theme-mode.js"></script>
   <script src="i18n.js"></script>
   <link rel="icon" href="sarh-identity-v14/profile-1080x1080.png">
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-:root{
-  --bg:#0b1020;
-  --bg-2:#121a33;
-  --surface:rgba(255,255,255,.06);
-  --surface-strong:rgba(255,255,255,.10);
-  --card:rgba(17,24,43,.72);
-  --card-border:rgba(255,255,255,.12);
-  --text:#f5f7ff;
-  --muted:#a9b3cf;
-  --accent:#7c9cff;
-  --accent-2:#b8c6ff;
-  --gold:#d4a853;
-  --danger:#ff6b6b;
-  --success:#4ade80;
-  --radius:20px;
-  --shadow:0 30px 80px rgba(0,0,0,.45);
-  --blur:18px;
-  color-scheme:dark;
-}
-:root[data-theme=light]{
-  --bg:#f4f6fb;
-  --bg-2:#e7ecf7;
-  --surface:rgba(255,255,255,.6);
-  --surface-strong:rgba(255,255,255,.85);
-  --card:rgba(255,255,255,.82);
-  --card-border:rgba(15,26,51,.08);
-  --text:#0f1a33;
-  --muted:#5b6376;
-  --accent:#3d5fb0;
-  --accent-2:#7f9cdb;
-  --gold:#b8892f;
-  --danger:#b42318;
-  --success:#16834b;
-  color-scheme:light;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;min-width:320px;min-height:100vh;
-  background:radial-gradient(1200px 700px at 10% -10%,rgba(124,156,255,.25),transparent 60%),
-             radial-gradient(900px 600px at 90% 10%,rgba(212,168,83,.18),transparent 55%),
-             linear-gradient(160deg,var(--bg),var(--bg-2));
-  color:var(--text);
-  font:16px/1.7 "IBM Plex Sans Arabic","Segoe UI",sans-serif;
-  -webkit-font-smoothing:antialiased;
-  position:relative;overflow:hidden;
-}
-body::before,body::after{
-  content:"";position:fixed;border-radius:50%;pointer-events:none;z-index:0;
-  filter:blur(60px);opacity:.35;animation:orbFloat 12s ease-in-out infinite;
-}
-body::before{width:320px;height:320px;background:radial-gradient(circle,#7c9cff,transparent 70%);top:-80px;right:-60px;}
-body::after{width:280px;height:280px;background:radial-gradient(circle,#d4a853,transparent 70%);bottom:-60px;left:-40px;animation-delay:-6s;}
-@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(20px,-30px) scale(1.08)}}
-.account-panel{position:relative;z-index:1;}
-a{color:inherit;text-decoration:none}
-.account-top{
-  position:sticky;top:0;z-index:10;
-  backdrop-filter:blur(12px);
-  background:rgba(0,0,0,.18);
-  border-bottom:1px solid var(--card-border);
-}
-:root[data-theme=light] .account-top{background:rgba(255,255,255,.55)}
-.account-top>div{width:min(100%,1080px);margin-inline:auto;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.account-brand{display:flex;align-items:center;gap:9px;text-decoration:none}
-.account-brand img{width:40px;height:40px;border-radius:12px;object-fit:cover;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-.account-brand strong{font-size:18px;font-weight:700;letter-spacing:.2px}
-.account-home{
-  padding:8px 14px;border:1px solid var(--card-border);border-radius:12px;
-  color:var(--text);font-weight:700;background:var(--surface);backdrop-filter:blur(8px);
-  transition:.2s ease;
-}
-.account-home:hover{background:var(--surface-strong);transform:translateY(-1px)}
-.theme-toggle{
-  display:grid;place-items:center;flex:0 0 auto;width:42px;height:42px;padding:0;
-  border:1px solid var(--card-border);border-radius:50%;background:var(--surface);
-  color:var(--text);cursor:pointer;backdrop-filter:blur(8px);transition:.2s ease;
-}
-.theme-toggle:hover{transform:rotate(15deg)}
-.theme-toggle:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-main{width:min(100% - 24px,760px);margin:clamp(24px,6vh,56px) auto 56px}
-.account-hero{text-align:center;margin-bottom:22px;animation:fadeUp .6s ease both}
-.account-hero .eyebrow{margin:0;color:var(--accent);font-weight:800;letter-spacing:.3px;font-size:13px;text-transform:uppercase}
-.account-hero h1{margin:6px 0 0;font-size:clamp(28px,7vw,40px);color:var(--text);font-weight:800;letter-spacing:-.5px}
-.account-hero p{margin:8px auto 0;color:var(--muted);max-width:560px;font-size:15px}
-.account-panel{
-  padding:clamp(20px,4vw,34px);
-  border:1px solid var(--card-border);border-radius:var(--radius);
-  background:var(--card);backdrop-filter:blur(var(--blur));
-  box-shadow:var(--shadow);
-  animation:fadeUp .7s ease both;
-  transform: perspective(1200px) rotateX(2deg) rotateY(-2deg);
-  transition: transform .3s ease;
-}
-.account-panel:hover{ transform: perspective(1200px) rotateX(0) rotateY(0) scale(1.01); }
-.account-form{display:grid;gap:14px}
-.account-form label{display:grid;gap:6px;font-weight:600;font-size:14px;color:var(--muted)}
-.account-form input,.account-form select{
-  width:100%;min-height:50px;padding:12px 14px;
-  border:1px solid var(--card-border);border-radius:14px;
-  background:var(--surface);color:var(--text);font:inherit;
-  transition:border-color .2s ease,box-shadow .2s ease,background .2s ease;
-}
-.account-form input:focus,.account-form select:focus{
-  outline:none;border-color:var(--accent);
-  box-shadow:0 0 0 4px rgba(124,156,255,.18);
-  background:var(--surface-strong);
-}
-.account-method-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.account-method-tabs button,.account-submit,.account-signout,.account-refresh{
-  min-height:46px;padding:10px 14px;border:1px solid var(--card-border);
-  border-radius:14px;background:linear-gradient(135deg,var(--surface),var(--surface-strong));color:var(--text);
-  font:inherit;font-weight:700;cursor:pointer;transition:all .25s ease;box-shadow:0 4px 12px rgba(0,0,0,.08);
-}
-.account-submit{background:linear-gradient(135deg,var(--accent),#4f46e5);color:#fff;border:none;box-shadow:0 8px 20px rgba(79,70,229,.35)}
-.account-submit:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(79,70,229,.45)}
-.account-method-tabs button:hover,.account-refresh:hover{transform:translateY(-1px);border-color:var(--accent)}
-.account-method-tabs button[aria-pressed=true],.account-submit,.account-signout{
-  background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;border-color:transparent;
-  box-shadow:0 8px 24px rgba(61,95,176,.35);
-}
-.account-method-tabs button:hover,.account-refresh:hover{background:var(--surface-strong);transform:translateY(-1px)}
-.account-form button:disabled,.account-panel button:disabled{opacity:.5;cursor:not-allowed;transform:none}
-.account-status{min-height:1.6em;margin:14px 0 0;color:var(--muted);font-size:14px}
-.lock-slot{width:min(100%,300px);height:190px;margin:0 auto 2px}
-@media(max-width:900px){.lock-slot{height:150px;width:min(100%,220px)}}
-main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;max-width:1200px;margin:0 auto;padding:24px;min-height:100vh}
-.account-hero,.account-settings{grid-column:1}
-.account-panel{grid-column:2}
-@media(max-width:900px){main#login{grid-template-columns:1fr}.account-hero,.account-settings,.account-panel{grid-column:1}}
-.account-dashboard{display:grid;gap:18px;margin-top:18px}
-.account-dashboard-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:16px;border:1px solid var(--card-border);border-radius:var(--radius);background:var(--surface-strong);backdrop-filter:blur(var(--blur))}
-.account-orders{padding:18px;border:1px solid var(--card-border);border-radius:var(--radius);background:var(--card);backdrop-filter:blur(var(--blur));box-shadow:var(--shadow)}
-.account-orders h2{margin:0 0 12px;font-size:18px;color:var(--text)}
-.account-license-summary,.account-orders>div{display:grid;gap:12px}
-@media(max-width:600px){.account-dashboard-head{flex-direction:column;align-items:stretch}}
-.account-status[data-state=error]{color:var(--danger)}
-.account-status[data-state=loading]{color:var(--muted)}
-.account-status[data-state=success]{color:var(--success)}
-.account-config-note{padding:14px;border-inline-start:4px solid var(--gold);border-radius:12px;background:var(--surface);color:var(--muted)}
-.account-dashboard[hidden],.account-form[hidden]{display:none!important}
-.account-dashboard{display:grid;gap:20px}
-.account-dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.account-dashboard-head>div{display:grid}
-.account-dashboard-head strong{font-size:20px;color:var(--text);font-weight:800}
-.account-dashboard-head span{font-size:13px;color:var(--muted);direction:ltr;unicode-bidi:isolate}
-.account-dashboard-actions{display:flex;gap:8px;flex-wrap:wrap}
-.account-orders{display:grid;gap:12px}
-.account-orders h2{margin:0;font-size:20px;font-weight:800}
-.gift-policy{display:grid;gap:10px;margin-top:12px;padding:16px;border:1px solid var(--card-border);border-radius:16px;overflow-wrap:anywhere;background:var(--surface)}
-.gift-policy-actions{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
-.gift-policy label{display:grid;gap:5px;font-weight:600;font-size:13px;color:var(--muted)}
-.gift-policy-actions label{flex:1 1 9rem}
-.gift-policy input{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--card-border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit}
-.account-order{display:grid;gap:9px;padding:16px;border:1px solid var(--card-border);border-radius:16px;background:var(--surface)}
-.account-order-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.account-order-head strong{color:var(--text)}
-.account-order-items,.account-licenses{display:grid;gap:6px;margin:0;padding:0;list-style:none}
-.account-license{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:var(--surface)}
-.account-license code{direction:ltr;unicode-bidi:isolate;color:var(--accent);font-weight:800}
-.account-license-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0 14px}
-.account-license-card{padding:12px;border:1px solid var(--card-border);border-radius:14px;background:var(--surface)}
-.account-license-card strong{display:block;font-size:15px}
-.account-license-card span{font-size:13px;color:var(--muted)}
-.account-license-card[data-state="activated"]{border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.08)}
-.account-license-card[data-state="ready"]{border-color:rgba(212,168,83,.4);background:rgba(212,168,83,.08)}
-.account-privacy{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
-@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@media (max-width:520px){
-  .account-method-tabs{grid-template-columns:1fr}
-  .account-dashboard-head{flex-direction:column;align-items:flex-start}
-}
-
-.phone-country[hidden]{display:none!important}
-.phone-country{position:relative;margin-bottom:2px}
-.phone-country-select{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--card-border);border-radius:11px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer;text-align:start}
-.phone-country-select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.phone-country-select .flag{flex:0 0 auto;font-size:18px;line-height:1}
-.phone-country-select .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
-.phone-country-select .dial{flex:0 0 auto;white-space:nowrap;direction:ltr;color:var(--accent);font-weight:700}
-.phone-country-panel{position:absolute;inset-inline:0;top:calc(100% + 6px);z-index:30;padding:8px;border:1px solid var(--card-border);border-radius:14px;background:var(--bg-2);box-shadow:0 18px 44px rgba(6,12,30,.28)}
-.phone-country-panel[hidden]{display:none!important}
-.phone-country-search{width:100%;min-height:40px;padding:8px 10px;border:1px solid var(--card-border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
-.phone-country-list{max-height:220px;overflow:auto;margin:8px 0 0;padding:0;list-style:none}
-.phone-country-list li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;cursor:pointer}
-.phone-country-list li:hover,.phone-country-list li[aria-selected="true"]{background:var(--surface-strong)}
-.phone-country-list .dial{margin-inline-start:auto;flex:0 0 auto;white-space:nowrap;direction:ltr;color:var(--accent);font-weight:700}
-.phone-country-empty{padding:10px;color:var(--muted);font-size:14px}
-</style>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="account-ui.css">
 </head>
 <body>
 <canvas id="three-scene" aria-hidden="true" style="position:fixed;inset:0;z-index:0;pointer-events:none"></canvas>
-  <header class="account-top"><div>
-    <a class="account-brand" href="index.html"><img src="sarh-identity-v14/profile-1080x1080.png" alt=""><strong data-i18n="site.title">حساب صَرح</strong></a>
-    <a class="account-home" href="index.html" data-i18n="nav.backToStore">العودة إلى المتجر</a>
-    <button class="theme-toggle" id="sfxToggle" type="button" aria-pressed="true" aria-label="تشغيل/كتم الصوت" title="الصوت">♪</button>
-  </div></header>
+  <header class="account-top">
+    <div class="account-top-inner">
+      <a class="account-brand" href="index.html">
+        <span class="brand-mark"><img src="sarh-identity-v14/profile-1080x1080.png" alt=""></span>
+        <span class="brand-text"><strong data-i18n="site.title">حساب صَرح</strong><span class="brand-sub" data-i18n="account.brandSub">هوية رقمية</span></span>
+      </a>
+      <div class="account-top-actions">
+        <a class="account-home" href="index.html"><span data-i18n="nav.backToStore">العودة إلى المتجر</span></a>
+        <button class="icon-button" id="sfxToggle" type="button" aria-pressed="true" aria-label="تشغيل/كتم الصوت" data-i18n-aria="account.sfxAria"></button>
+      </div>
+    </div>
+  </header>
   <main id="login">
     <header class="account-hero">
+      <span class="hero-badge" data-i18n="account.badge">هوية صَرح الآمنة</span>
       <div class="lock-slot" id="lockSlot" aria-hidden="true"></div>
       <p class="eyebrow" data-i18n="account.eyebrow">حسابك عند صَرح</p>
       <h1 data-i18n="account.title">تسجيل أو تسجيل دخول</h1>
-      <p data-i18n="account.subtitle">اختر البريد أو الهاتف، وأكّد الدخول برمز لمرة واحدة. طلباتك وروابط الدفع وأكوادك تظهر هنا.</p>
+      <p class="hero-copy" data-i18n="account.subtitle">اختر البريد أو الهاتف، وأكّد الدخول برمز لمرة واحدة. طلباتك وروابط الدفع وأكوادك تظهر هنا.</p>
+      <ul class="hero-features">
+        <li><span data-i18n="account.featureOtp">رمز تحقق لمرة واحدة لحماية حسابك</span></li>
+        <li><span data-i18n="account.featureGoogle">متابعة سريعة باستخدام Google</span></li>
+        <li><span data-i18n="account.featureData">طلباتك وتراخيصك محفوظة في حسابك</span></li>
+      </ul>
     </header>
-    <section class="account-settings" aria-label="settings">
-      <h2 data-i18n="settings.title">الإعدادات</h2>
-      <label><span data-i18n="settings.theme">المظهر</span>
-        <select id="themeSelect">
-          <option value="light" data-i18n="settings.light">نهاري</option>
-          <option value="dark" data-i18n="settings.dark">ليلي</option>
-          <option value="system" data-i18n="settings.system">تلقائي</option>
-        </select>
-      </label>
-      <label><span data-i18n="settings.language">اللغة</span>
-        <select id="langSelect">
-          <option value="ar">العربية</option>
-          <option value="en">English</option>
-        </select>
-      </label>
+    <section class="account-settings glass-panel" aria-label="settings" data-i18n-aria="settings.title">
+      <div class="section-head">
+        <h2 data-i18n="settings.title">الإعدادات</h2>
+        <p class="section-desc" data-i18n="settings.description">اختر المظهر واللغة المناسبين لك.</p>
+      </div>
+      <div class="settings-grid">
+        <label><span data-i18n="settings.theme">المظهر</span>
+          <select id="themeSelect">
+            <option value="light" data-i18n="settings.light">نهاري</option>
+            <option value="dark" data-i18n="settings.dark">ليلي</option>
+            <option value="system" data-i18n="settings.system">تلقائي</option>
+          </select>
+        </label>
+        <label><span data-i18n="settings.language">اللغة</span>
+          <select id="langSelect">
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+      </div>
       <div class="settings-actions">
         <button type="button" id="savePrefs" data-i18n="settings.save">حفظ</button>
         <button type="button" id="resetPrefs" data-i18n="settings.reset">إعادة الافتراضي</button>
       </div>
     </section>
-    <section class="account-panel">
+    <section class="account-panel glass-panel" aria-labelledby="accountPanelTitle">
+      <div class="panel-head">
+        <div class="panel-heading">
+          <span class="panel-dot" aria-hidden="true"></span>
+          <div>
+            <p class="panel-kicker" data-i18n="account.panelKicker">بوابة الحساب</p>
+            <h2 id="accountPanelTitle" data-i18n="account.panelTitle">الدخول إلى حسابك</h2>
+          </div>
+        </div>
+        <span class="secure-chip"><span class="chip-dot" aria-hidden="true"></span><span data-i18n="account.secureChip">اتصال آمن</span></span>
+      </div>
       <p class="account-config-note" id="accountConfigNote" hidden data-i18n="account.configNote">تسجيل الدخول ينتظر إعداد مشروع Supabase ووسيلة إرسال رمز التحقق.</p>
       <div class="auth-tabs" role="tablist" aria-label="اختر وضع الدخول" data-i18n-aria="account.authTabsAria">
         <button type="button" class="auth-tab" data-auth-view="login" aria-pressed="true" data-i18n="auth.login">دخول</button>
@@ -247,7 +86,7 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
           <button type="button" data-account-method="phone" aria-pressed="false" data-i18n="auth.phone">رقم الهاتف</button>
         </div>
         <div class="phone-country" id="loginPhoneCountry" hidden></div>
-        <label id="loginIdentityLabel">البريد الإلكتروني<input id="loginIdentity" name="identity" type="email" autocomplete="email" placeholder="name@example.com" required></label>
+        <label id="loginIdentityLabel"><span data-i18n="auth.emailLabel">البريد الإلكتروني</span><input id="loginIdentity" name="identity" type="email" autocomplete="email" placeholder="name@example.com" required></label>
         <label><span data-i18n="auth.password">كلمة المرور</span><input id="loginPassword" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="••••••••"></label>
         <label class="account-check"><input type="checkbox" id="useOtpLogin"> <span data-i18n="auth.useOtp">استخدم رمز تحقق بدلاً من كلمة المرور</span></label>
         <button class="account-submit" type="submit" id="loginBtn" data-i18n="auth.loginButton">دخول</button>
@@ -261,21 +100,22 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
           <button type="button" data-register-method="phone" aria-pressed="false" data-i18n="auth.phone">رقم الهاتف</button>
         </div>
         <div class="phone-country" id="registerPhoneCountry" hidden></div>
-        <label id="registerIdentityLabel">البريد الإلكتروني<input id="registerIdentity" name="identity" type="email" autocomplete="email" placeholder="name@example.com" required></label>
-        <label><span data-i18n="auth.password">كلمة المرور</span><input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="8 أحرف على الأقل" required></label>
+        <label id="registerIdentityLabel"><span data-i18n="auth.emailLabel">البريد الإلكتروني</span><input id="registerIdentity" name="identity" type="email" autocomplete="email" placeholder="name@example.com" required></label>
+        <label><span data-i18n="auth.password">كلمة المرور</span><input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="8 أحرف على الأقل" data-i18n-placeholder="auth.passwordPlaceholder" required></label>
         <label><span data-i18n="auth.confirmPassword">تأكيد كلمة المرور</span><input id="registerPasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" minlength="8" required></label>
         <button class="account-submit" type="submit" id="registerBtn" data-i18n="auth.registerButton">إنشاء حساب</button>
       </form>
 
       <form class="account-form auth-view" id="verifyForm" hidden>
-        <p class="account-status" id="verifyHint" data-state="" data-i18n="auth.verifyTitle">أدخل رمز التحقق (6-8 أرقام) كما وصلك.</p>
+        <p class="account-status verify-hint" id="verifyHint" data-state="" data-i18n="auth.verifyTitle">أدخل رمز التحقق (6-8 أرقام) كما وصلك.</p>
         <label><span data-i18n="auth.otpCode">رمز التحقق</span><input id="accountOtp" name="otp" inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="8" required></label>
         <button class="account-submit" type="submit" id="verifyOtpBtn" data-i18n="auth.verifyButton">تأكيد</button>
         <button class="account-refresh" type="button" id="resendOtpBtn" data-i18n="auth.resendOtp">إعادة إرسال الرمز</button>
         <button class="account-refresh" type="button" id="backToIdentity" data-i18n="auth.back">العودة</button>
       </form>
 
-      <button class="account-submit" type="button" id="googleBtn" style="margin-top:8px;background:#fff;color:#14203a;border:1px solid var(--line)"><span data-i18n="auth.google">المتابعة باستخدام Google</span></button>
+      <div class="auth-divider"><span data-i18n="auth.or">أو</span></div>
+      <button class="google-btn" type="button" id="googleBtn"><span data-i18n="auth.google">المتابعة باستخدام Google</span></button>
       <section class="account-dashboard" id="accountDashboard" hidden>
         <header class="account-dashboard-head">
           <div><strong>مرحباً <span id="accountDisplayName"></span></strong><span id="accountIdentityDisplay"></span></div>
@@ -326,7 +166,7 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
       </section>
       <p class="account-status" id="accountStatus" role="status" aria-live="polite"></p>
     </section>
-    <p class="account-privacy">لن نعرض كود التفعيل أو تفاصيل طلباتك إلا بعد تسجيل الدخول بالحساب نفسه.</p>
+    <p class="account-privacy" data-i18n="account.privacyNote">لن نعرض كود التفعيل أو تفاصيل طلباتك إلا بعد تسجيل الدخول بالحساب نفسه.</p>
   </main>
   <script src="theme-mode.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js" integrity="sha384-gnyZit14c5lnGcarmA166QQjjJXpucw25ogZXuwH3HxxY904zHkBqmxVpelsPorb" crossorigin="anonymous"></script>
@@ -389,8 +229,6 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
     if (!sfxBtn) return;
     var m = SFX.isMuted();
     sfxBtn.setAttribute('aria-pressed', m ? 'false' : 'true');
-    sfxBtn.textContent = m ? '✕' : '♪';
-    sfxBtn.style.opacity = m ? '.6' : '1';
   }
   syncSfxBtn();
   if (sfxBtn) sfxBtn.addEventListener('click', function(){
@@ -740,7 +578,7 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
     }
     function renderBtn(){
       btn.innerHTML = '';
-      var f=document.createElement('span'); f.className='flag'; f.textContent=selected[4];
+      var f=document.createElement('span'); f.className='flag'; f.textContent=selected[0];
       var n=document.createElement('span'); n.className='name'; n.textContent = lang==='en'?selected[1]:selected[2];
       var d=document.createElement('span'); d.className='dial'; d.textContent='+'+selected[3];
       btn.appendChild(f); btn.appendChild(n); btn.appendChild(d);
@@ -808,15 +646,19 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
       });
       if(!items.length){ var li=document.createElement('li'); li.className='phone-country-empty'; li.textContent=txt('empty'); list.appendChild(li); return; }
       items.forEach(function(c){
-        var li=document.createElement('li'); li.setAttribute('role','option');
+        var li=document.createElement('li'); li.setAttribute('role','option'); li.tabIndex=0;
         if(c[0]===selected[0]) li.setAttribute('aria-selected','true');
-        li.innerHTML='<span class="flag">'+c[4]+'</span><span>'+c[0]+' · '+(lang==='en'?c[1]:c[2])+'</span><span class="dial">+'+c[3]+'</span>';
-        li.addEventListener('click', function(){
+        li.innerHTML='<span class="flag">'+c[0]+'</span><span class="country-name">'+(lang==='en'?c[1]:c[2])+'</span><span class="dial">+'+c[3]+'</span>';
+        function choose(){
           var prevDial = selected[3];
           selected=c;
           controls.forEach(function(x){ if(x) x.refresh(prevDial); });
           close();
           if(isActive()) input.focus();
+        }
+        li.addEventListener('click', choose);
+        li.addEventListener('keydown', function(e){
+          if(e.key==='Enter' || e.key===' '){ e.preventDefault(); choose(); }
         });
         list.appendChild(li);
       });
@@ -826,7 +668,13 @@ main#login{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1f
     btn.addEventListener('click', function(){ open ? close() : openPanel(); });
     search.setAttribute('aria-label', txt('search')); search.placeholder=txt('search');
     search.addEventListener('input', function(){ renderList(search.value); });
-    host.addEventListener('keydown', function(e){ if(e.key==='Escape') close(); });
+    search.addEventListener('keydown', function(e){
+      if(e.key==='ArrowDown'){
+        var first = list.querySelector('li[role="option"]');
+        if(first){ e.preventDefault(); first.focus(); }
+      }
+    });
+    host.addEventListener('keydown', function(e){ if(e.key==='Escape'){ close(); btn.focus(); } });
     input.addEventListener('input', function(){
       if(!isActive()) return;
       var pos = input.selectionStart;
