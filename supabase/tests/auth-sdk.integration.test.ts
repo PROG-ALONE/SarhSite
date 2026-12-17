@@ -7,9 +7,27 @@ const mailpitUrl = Deno.env.get("SUPABASE_MAILPIT_URL");
 const functionsUrl = Deno.env.get("SUPABASE_FUNCTIONS_URL");
 const smsTestOtp = Deno.env.get("SUPABASE_SMS_TEST_OTP");
 const smsTestPhone = Deno.env.get("SUPABASE_TEST_PHONE");
+const stagingValidation = Deno.env.get("STAGING_VALIDATION");
 
+const PRODUCTION_PROJECT_REF = "skdnerwznbdvmzxofngv";
+
+function projectRefFromUrl(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    return new URL(value).hostname.split(".")[0] || null;
+  } catch {
+    return null;
+  }
+}
+
+if (stagingValidation !== "true") {
+  throw new Error("STAGING_VALIDATION must be explicitly set to true before auth tests.");
+}
 if (!supabaseUrl || !supabaseKey || !mailpitUrl) {
   throw new Error("Set local Supabase URL, publishable key and Mailpit URL.");
+}
+if (!projectRefFromUrl(supabaseUrl) || projectRefFromUrl(supabaseUrl) === PRODUCTION_PROJECT_REF || supabaseUrl.includes("skdnerwznbdvmzxofngv.supabase.co")) {
+  throw new Error("Refusing to run auth tests against production Supabase project skdnerwznbdvmzxofngv.");
 }
 
 function testStorage() {

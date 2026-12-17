@@ -16,29 +16,34 @@
   let authMethod = "email";
   let currentUser = null;
   let accountLoadGeneration = 0;
-  const returnTo = new URLSearchParams(location.search).get("return");
+  const requestedReturn = new URLSearchParams(location.search).get("return");
+  const allowedReturns = new Set(["index.html"]);
+  const returnTo = allowedReturns.has(requestedReturn) ? requestedReturn : null;
+  const currentLang = () => (window.SarhI18n && window.SarhI18n.lang === "en") ? "en" : "ar";
+  const locale = () => (currentLang() === "en" ? "en-GB" : "ar");
+  const fill = (template, vars) => String(template).replace(/\{(\w+)\}/g, (match, key) => (vars[key] !== undefined && vars[key] !== null ? String(vars[key]) : match));
 
   const productNames = {
-    khizana: "خِزانة",
-    dhura: "ذُرى",
-    darb: "دَرْب",
-    mihwer: "مِحوَر",
-    myschool: "نظام درجاتي",
-    bundle: "الباقة الكاملة",
+    khizana: t("product.khizana", "خِزانة"),
+    dhura: t("product.dhura", "ذُرى"),
+    darb: t("product.darb", "دَرْب"),
+    mihwer: t("product.mihwer", "مِحوَر"),
+    myschool: t("product.myschool", "نظام درجاتي"),
+    bundle: t("product.bundle", "الباقة الكاملة"),
   };
   const statusLabels = {
-    pending: "بانتظار الدفع",
-    paid: "مدفوع",
-    partially_refunded: "تم استرجاع جزء من المبلغ",
-    cancelled: "ملغي",
-    failed: "تعذّر الدفع",
-    refunded: "مسترد",
+    pending: t("order.status.pending", "بانتظار الدفع"),
+    paid: t("order.status.paid", "مدفوع"),
+    partially_refunded: t("order.status.partially_refunded", "تم استرجاع جزء من المبلغ"),
+    cancelled: t("order.status.cancelled", "ملغي"),
+    failed: t("order.status.failed", "تعذّر الدفع"),
+    refunded: t("order.status.refunded", "مسترد"),
   };
   const refundStatusLabels = {
-    submitted: "بانتظار المراجعة",
-    approved: "معتمد للمعالجة اليدوية عبر Wayl",
-    rejected: "مرفوض",
-    completed: "اكتمل الاسترجاع بعد التحقق",
+    submitted: t("refund.status.submitted", "بانتظار المراجعة"),
+    approved: t("refund.status.approved", "معتمد للمعالجة اليدوية عبر Wayl"),
+    rejected: t("refund.status.rejected", "مرفوض"),
+    completed: t("refund.status.completed", "اكتمل الاسترجاع بعد التحقق"),
   };
   const productPages = {
     khizana: "products/khizana.html",
@@ -47,8 +52,8 @@
     mihwer: "products/mihwer.html",
     myschool: "products/myschool.html",
   };
-  const formatMoney = (value) => `${Number(value || 0).toLocaleString("ar")} د.ع`;
-  const formatDate = (value) => new Date(value).toLocaleDateString("ar");
+  const formatMoney = (value) => `${Number(value || 0).toLocaleString(currentLang() === "en" ? "en-US" : "ar")} ${t("account.currency", "د.ع")}`;
+  const formatDate = (value) => new Date(value).toLocaleDateString(locale());
 
   function setStatus(message, state = "") {
     accountStatus.textContent = message;
@@ -118,10 +123,10 @@
         card.dataset.state = state;
         appendText(card, "strong", "", name);
         appendText(card, "span", "", state === "activated"
-          ? "مفعّل على حسابك"
+          ? t("account.licenseActiveCard", "مفعّل على حسابك")
           : state === "ready"
-            ? "صادر وجاهز للتفعيل"
-            : "لا يوجد ترخيص بعد");
+            ? t("account.licenseReadyCard", "صادر وجاهز للتفعيل")
+            : t("account.licenseNoneCard", "لا يوجد ترخيص بعد"));
         productLicenseSummary.append(card);
       });
   }
@@ -131,7 +136,7 @@
     const orders = Array.isArray(account.orders) ? account.orders : [];
     renderLicenseSummary(orders);
     if (!orders.length) {
-      appendText(accountOrders, "p", "account-empty", "لا توجد طلبات بعد. اختر نظاماً من المتجر للبدء.");
+      appendText(accountOrders, "p", "account-empty", t("account.noOrders", "لا توجد طلبات بعد. اختر نظاماً من المتجر للبدء."));
       return;
     }
 
@@ -140,13 +145,13 @@
       card.className = "account-order";
       const heading = document.createElement("div");
       heading.className = "account-order-head";
-      appendText(heading, "strong", "", statusLabels[order.status] || "طلب");
-      appendText(heading, "span", "", `${formatMoney(order.total_iqd)} · ${new Date(order.created_at).toLocaleDateString("ar")}`);
+      appendText(heading, "strong", "", statusLabels[order.status] || t("order.status.default", "طلب"));
+      appendText(heading, "span", "", `${formatMoney(order.total_iqd)} · ${new Date(order.created_at).toLocaleDateString(locale())}`);
       card.append(heading);
-      appendText(card, "p", "", `رقم الطلب: ${order.id}`);
-      if (order.paid_at) appendText(card, "p", "", `تاريخ الدفع: ${formatDate(order.paid_at)}`);
+      appendText(card, "p", "", fill(t("account.orderNumber", "رقم الطلب: {id}"), { id: order.id }));
+      if (order.paid_at) appendText(card, "p", "", fill(t("account.paidAt", "تاريخ الدفع: {date}"), { date: formatDate(order.paid_at) }));
       if (Number(order.discount_iqd) > 0) {
-        appendText(card, "small", "", `خصم مطبّق: ${formatMoney(order.discount_iqd)}`);
+        appendText(card, "small", "", fill(t("account.discountApplied", "خصم مطبّق: {amount}"), { amount: formatMoney(order.discount_iqd) }));
       }
 
       const items = document.createElement("ul");
@@ -164,54 +169,54 @@
             link.href = paymentUrl.href;
             link.target = "_blank";
             link.rel = "noopener noreferrer";
-            link.textContent = order.status === "pending" ? "متابعة الدفع عبر Wayl" : "فتح رابط Wayl المرتبط بالطلب";
+            link.textContent = order.status === "pending" ? t("account.continueWayl", "متابعة الدفع عبر Wayl") : t("account.openWayl", "فتح رابط Wayl المرتبط بالطلب");
             card.append(link);
           }
         } catch (error) {
-          console.error("رابط الدفع المحفوظ غير صالح:", error);
+          console.error(t("console.invalidPaymentLink", "رابط الدفع المحفوظ غير صالح:"), error);
         }
       }
 
       const licenses = Array.isArray(order.entitlements) ? order.entitlements : [];
       if (licenses.length) {
         const section = document.createElement("div");
-        appendText(section, "strong", "", "أكواد التفعيل");
+        appendText(section, "strong", "", t("account.activationCodes", "أكواد التفعيل"));
         const list = document.createElement("ul");
         list.className = "account-licenses";
         licenses.forEach((license) => {
           const row = document.createElement("li");
           row.className = "account-license";
-          appendText(row, "span", "", `${productNames[license.product_slug] || license.product_slug} · ${license.status === "activated" ? "مفعّل" : "جاهز"}`);
-          if (license.issued_at) appendText(row, "span", "", `تاريخ الإصدار: ${formatDate(license.issued_at)}`);
-          if (license.activated_at) appendText(row, "span", "", `تاريخ التفعيل: ${formatDate(license.activated_at)}`);
+          appendText(row, "span", "", `${productNames[license.product_slug] || license.product_slug} · ${license.status === "activated" ? t("account.licenseStateActivated", "مفعّل") : t("account.licenseStateReady", "جاهز")}`);
+          if (license.issued_at) appendText(row, "span", "", fill(t("account.issuedAt", "تاريخ الإصدار: {date}"), { date: formatDate(license.issued_at) }));
+          if (license.activated_at) appendText(row, "span", "", fill(t("account.activatedAt", "تاريخ التفعيل: {date}"), { date: formatDate(license.activated_at) }));
           appendText(row, "code", "", license.activation_code);
           const copy = document.createElement("button");
           copy.type = "button";
           copy.className = "account-refresh";
-          copy.textContent = "نسخ";
+          copy.textContent = t("account.copy", "نسخ");
           copy.addEventListener("click", async () => {
             try {
               await navigator.clipboard.writeText(license.activation_code);
-              setStatus("نُسخ كود التفعيل.", "success");
+              setStatus(t("account.copied", "نُسخ كود التفعيل."), "success");
             } catch (error) {
-              console.error("تعذّر نسخ كود التفعيل:", error);
-              setStatus("تعذّر النسخ التلقائي؛ حدّد الكود وانسخه يدوياً.", "error");
+              console.error(t("console.copyFailed", "تعذّر نسخ كود التفعيل:"), error);
+              setStatus(t("account.copyFailed", "تعذّر النسخ التلقائي؛ حدّد الكود وانسخه يدوياً."), "error");
             }
           });
           row.append(copy);
           const resend = document.createElement("button");
           resend.type = "button";
           resend.className = "account-refresh";
-          resend.textContent = "إعادة إرسال كود التفعيل";
+          resend.textContent = t("account.resendActivation", "إعادة إرسال كود التفعيل");
           resend.addEventListener("click", async () => {
             resend.disabled = true;
             try {
               const result = await window.SarhStore.resendActivationEmail(license.id);
               setStatus(result.status === "sent"
-                ? "أُرسلت رسالة التفعيل إلى بريد الحساب الموثق."
-                : "طلب الإرسال قيد المعالجة.", "success");
+                ? t("account.activationSent", "أُرسلت رسالة التفعيل إلى بريد الحساب الموثق.")
+                : t("account.activationQueued", "طلب الإرسال قيد المعالجة."), "success");
             } catch (error) {
-              setStatus(error.message || "تعذّرت إعادة إرسال الكود.", "error");
+              setStatus(error.message || t("account.resendFailed", "تعذّرت إعادة إرسال الكود."), "error");
             } finally {
               resend.disabled = false;
             }
@@ -220,7 +225,7 @@
           if (productPages[license.product_slug]) {
             const instructions = document.createElement("a");
             instructions.href = productPages[license.product_slug];
-            instructions.textContent = "تعليمات التفعيل";
+            instructions.textContent = t("account.activationInstructions", "تعليمات التفعيل");
             row.append(instructions);
           }
           list.append(row);
@@ -237,15 +242,15 @@
           request,
           "strong",
           "",
-          `طلب الاسترجاع: ${refundStatusLabels[refund.status] || "قيد المتابعة"}`,
+          fill(t("account.refundRequestTitle", "طلب الاسترجاع: {status}"), { status: refundStatusLabels[refund.status] || t("refund.status.default", "قيد المتابعة") }),
         );
-        appendText(request, "p", "", `المبلغ التقديري: ${formatMoney(refund.requested_amount_iqd)}`);
+        appendText(request, "p", "", fill(t("account.refundEstimated", "المبلغ التقديري: {amount}"), { amount: formatMoney(refund.requested_amount_iqd) }));
         if (refund.actual_amount_iqd) {
-          appendText(request, "p", "", `المبلغ الذي تم التحقق من استرجاعه: ${formatMoney(refund.actual_amount_iqd)}`);
+          appendText(request, "p", "", fill(t("account.refundVerified", "المبلغ الذي تم التحقق من استرجاعه: {amount}"), { amount: formatMoney(refund.actual_amount_iqd) }));
         }
-        if (refund.review_note) appendText(request, "p", "", `ملاحظة الإدارة: ${refund.review_note}`);
+        if (refund.review_note) appendText(request, "p", "", fill(t("account.adminNote", "ملاحظة الإدارة: {note}"), { note: refund.review_note }));
         if (refund.manual_reference) {
-          appendText(request, "small", "", `مرجع المعالجة اليدوية: ${refund.manual_reference}`);
+          appendText(request, "small", "", fill(t("account.manualReference", "مرجع المعالجة اليدوية: {ref}"), { ref: refund.manual_reference }));
         }
         card.append(request);
       });
@@ -262,15 +267,15 @@
         if (estimatedAmount > 0) {
           const form = document.createElement("form");
           form.className = "account-refund-form";
-          appendText(form, "strong", "", "طلب استرجاع");
+          appendText(form, "strong", "", t("account.refundFormTitle", "طلب استرجاع"));
           appendText(
             form,
             "p",
             "",
-            `المبلغ الافتراضي المقترح: ${formatMoney(estimatedAmount)} (70% من المدفوع، مع مراعاة الحقوق الإلزامية). لا يعد الطلب استرجاعاً مكتملاً.`,
+            fill(t("account.refundEstimateNote", "المبلغ الافتراضي المقترح: {amount} (70% من المدفوع، مع مراعاة الحقوق الإلزامية). لا يعد الطلب استرجاعاً مكتملاً."), { amount: formatMoney(estimatedAmount) }),
           );
           const label = document.createElement("label");
-          label.textContent = "سبب الطلب";
+          label.textContent = t("account.refundReason", "سبب الطلب");
           const reason = document.createElement("textarea");
           reason.name = "reason";
           reason.minLength = 10;
@@ -281,17 +286,17 @@
           const submit = document.createElement("button");
           submit.type = "submit";
           submit.className = "account-refresh";
-          submit.textContent = "إرسال طلب للمراجعة";
+          submit.textContent = t("account.refundSubmit", "إرسال طلب للمراجعة");
           form.append(label, submit);
           form.addEventListener("submit", async (event) => {
             event.preventDefault();
             submit.disabled = true;
             try {
               await window.SarhStore.submitRefundRequest(order.id, reason.value);
-              setStatus("أُرسل طلب الاسترجاع للمراجعة؛ لم تُنفذ أي عملية مالية بعد.", "success");
+              setStatus(t("account.refundSubmitted", "أُرسل طلب الاسترجاع للمراجعة؛ لم تُنفذ أي عملية مالية بعد."), "success");
               await loadAccount();
             } catch (error) {
-              setStatus(error.message || "تعذّر إرسال طلب الاسترجاع.", "error");
+              setStatus(error.message || t("account.refundSubmitFailed", "تعذّر إرسال طلب الاسترجاع."), "error");
               submit.disabled = false;
             }
           });
@@ -310,7 +315,7 @@
       window.SarhLicensingUI.load(expectedUser),
     ]);
     if (currentUser?.id !== expectedUser || generation !== accountLoadGeneration) return;
-    displayName.textContent = account.profile?.username || currentUser?.email || currentUser?.phone || "حسابك";
+    displayName.textContent = account.profile?.username || currentUser?.email || currentUser?.phone || t("account.yourAccount", "حسابك");
     identityDisplay.textContent = currentUser?.email || currentUser?.phone || "";
     accountAdminLink.hidden = !account.is_admin;
     renderOrders(account);
@@ -323,11 +328,11 @@
     registerForm.hidden = true;
     verifyForm.hidden = true;
     accountDashboard.hidden = false;
-    displayName.textContent = user.email || user.phone || "حسابك";
+    displayName.textContent = user.email || user.phone || t("account.yourAccount", "حسابك");
     identityDisplay.textContent = user.email || user.phone || "";
     accountAdminLink.hidden = true;
     accountOrders.replaceChildren();
-    appendText(accountOrders, "p", "account-empty", "جارٍ تحميل الطلبات والتفعيلات…");
+    appendText(accountOrders, "p", "account-empty", t("account.loadingOrders", "جارٍ تحميل الطلبات والتفعيلات…"));
     const loading = loadAccount();
     const generation = accountLoadGeneration;
     try {
@@ -336,9 +341,9 @@
       setStatus(t("auth.signedIn", "تم تسجيل الدخول؛ طلباتك وأكوادك محفوظة في هذا الحساب."), "success");
     } catch (error) {
       if (currentUser?.id !== user.id || generation !== accountLoadGeneration) return;
-      console.error("تعذّر تحميل حساب المتجر:", error);
+      console.error(t("console.loadAccountFailed", "تعذّر تحميل حساب المتجر:"), error);
       accountOrders.replaceChildren();
-      appendText(accountOrders, "p", "account-empty", "تعذّر تحميل الطلبات؛ أعد المحاولة لاحقاً.");
+      appendText(accountOrders, "p", "account-empty", t("account.loadOrdersFailed", "تعذّر تحميل الطلبات؛ أعد المحاولة لاحقاً."));
       setStatus(error.message || t("auth.loadAccountFailed", "تعذّر تحميل بيانات الحساب."), "error");
     }
   }
@@ -607,7 +612,7 @@
       accountAdminLink.hidden = true;
       setStatus(t("auth.signedOut", "تم تسجيل الخروج."), "success");
     } catch (error) {
-      setStatus(error.message || "تعذّر تسجيل الخروج.", "error");
+      setStatus(error.message || t("account.signOutFailed", "تعذّر تسجيل الخروج."), "error");
     } finally {
       signOutButton.disabled = false;
     }
@@ -617,10 +622,10 @@
     refreshButton.disabled = true;
     try {
       await loadAccount();
-      setStatus("تم تحديث الطلبات والتفعيلات.", "success");
+      setStatus(t("account.refreshed", "تم تحديث الطلبات والتفعيلات."), "success");
     } catch (error) {
-      console.error("تعذّر تحديث حساب المتجر:", error);
-      setStatus(error.message || "تعذّر تحديث الحساب.", "error");
+      console.error(t("console.refreshFailed", "تعذّر تحديث حساب المتجر:"), error);
+      setStatus(error.message || t("account.refreshFailed", "تعذّر تحديث الحساب."), "error");
     } finally {
       refreshButton.disabled = false;
     }
@@ -676,7 +681,7 @@
         }
       })
       .catch((error) => {
-        console.error("تعذّر استعادة جلسة حساب المتجر:", error);
+        console.error(t("console.restoreSessionFailed", "تعذّر استعادة جلسة حساب المتجر:"), error);
         setStatus(error.message || t("auth.restoreSessionFailed", "تعذّر استعادة الجلسة؛ سجّل الدخول مجدداً."), "error");
       });
   }

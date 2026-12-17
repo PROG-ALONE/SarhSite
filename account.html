@@ -10,6 +10,13 @@
   <link rel="icon" href="sarh-identity-v14/profile-1080x1080.png">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="account-ui.css">
+
+  <meta name="description" content="صفحة حساب صَرح على منصة صَرح.">
+  <link rel="canonical" href="https://sarh-site.vercel.app/account.html">
+  <meta property="og:title" content="حساب صَرح">
+  <meta property="og:description" content="صفحة حساب صَرح على منصة صَرح.">
+  <meta property="og:image" content="https://sarh-site.vercel.app/sarh-identity-v14/banner-site-1920x380.png">
+
 </head>
 <body>
 <canvas id="three-scene" aria-hidden="true" style="position:fixed;inset:0;z-index:0;pointer-events:none"></canvas>
@@ -53,7 +60,7 @@
         </label>
         <label><span data-i18n="settings.language">اللغة</span>
           <select id="langSelect">
-            <option value="ar">العربية</option>
+            <option value="ar" data-i18n="settings.arabic">العربية</option>
             <option value="en">English</option>
           </select>
         </label>
@@ -118,51 +125,51 @@
       <button class="google-btn" type="button" id="googleBtn"><span data-i18n="auth.google">المتابعة باستخدام Google</span></button>
       <section class="account-dashboard" id="accountDashboard" hidden>
         <header class="account-dashboard-head">
-          <div><strong>مرحباً <span id="accountDisplayName"></span></strong><span id="accountIdentityDisplay"></span></div>
+          <div><strong><span data-i18n="account.welcome">مرحباً</span> <span id="accountDisplayName"></span></strong><span id="accountIdentityDisplay"></span></div>
           <div class="account-dashboard-actions">
-            <button class="account-refresh" type="button" id="refreshAccountBtn">تحديث الطلبات</button>
-            <button class="account-signout" type="button" id="signOutBtn">تسجيل الخروج</button>
+            <button class="account-refresh" type="button" id="refreshAccountBtn" data-i18n="account.refreshOrders">تحديث الطلبات</button>
+            <button class="account-signout" type="button" id="signOutBtn" data-i18n="account.signOut">تسجيل الخروج</button>
           </div>
         </header>
         <section class="account-orders" id="licenses">
-          <h2>منتجاتي وتراخيصي</h2>
+          <h2 data-i18n="account.myProducts">منتجاتي وتراخيصي</h2>
           <div id="productLicenseSummary" class="account-license-summary" aria-live="polite"></div>
           <div id="centralLicenses" aria-live="polite"></div>
           <div class="account-dashboard-actions">
-            <button type="button" class="account-refresh" id="linkMihwarBtn">ربط حساب مِحوَر</button>
-            <a class="account-refresh" id="openMihwarLink" hidden>فتح مِحوَر</a>
-            <button type="button" class="account-refresh" id="requestOwnerBtn">طلب اعتماد ترخيص المالك</button>
+            <button type="button" class="account-refresh" id="linkMihwarBtn" data-i18n="account.linkMihwer">ربط حساب مِحوَر</button>
+            <a class="account-refresh" id="openMihwarLink" hidden data-i18n="account.openMihwer">فتح مِحوَر</a>
+            <button type="button" class="account-refresh" id="requestOwnerBtn" data-i18n="account.requestOwner">طلب اعتماد ترخيص المالك</button>
           </div>
-          <p>الربط يتطلب الدخول إلى الحسابين، ولا ينقل بيانات مِحوَر أو يدمجها. تبدأ التجربة عند أول تحقق داخل مِحوَر بعد الربط.</p>
+          <p data-i18n="account.linkNote">الربط يتطلب الدخول إلى الحسابين، ولا ينقل بيانات مِحوَر أو يدمجها. تبدأ التجربة عند أول تحقق داخل مِحوَر بعد الربط.</p>
           <form id="centralRedeemForm" class="account-form">
-            <label for="centralActivationCode">رمز تفعيل أو إهداء مِحوَر</label>
+            <label for="centralActivationCode" data-i18n="account.redeemLabel">رمز تفعيل أو إهداء مِحوَر</label>
             <input id="centralActivationCode" autocomplete="off" maxlength="256" dir="ltr" required>
-            <button type="submit" class="account-refresh">استرداد الرمز</button>
+            <button type="submit" class="account-refresh" data-i18n="account.redeemBtn">استرداد الرمز</button>
           </form>
-          <h3>سجل التفعيل والترخيص</h3>
+          <h3 data-i18n="account.eventsTitle">سجل التفعيل والترخيص</h3>
           <div id="centralLicenseEvents"></div>
           <section id="centralLicenseAdmin" hidden>
-            <h3>إدارة التراخيص — مدير موثوق فقط</h3>
+            <h3 data-i18n="account.adminTitle">إدارة التراخيص — مدير موثوق فقط</h3>
             <form id="issueGiftForm" class="account-form">
-              <label for="giftMaxUses">الحد الإجمالي لاسترداد هدية مِحوَر (مرة واحدة لكل حساب)</label>
+              <label for="giftMaxUses" data-i18n="account.giftMaxUses">الحد الإجمالي لاسترداد هدية مِحوَر (مرة واحدة لكل حساب)</label>
               <input id="giftMaxUses" type="number" min="1" max="1000" value="1" required>
-              <label for="giftExpiresAt">انتهاء صلاحية الهدية (اختياري، حسب وقت جهازك)</label>
+              <label for="giftExpiresAt" data-i18n="account.giftExpires">انتهاء صلاحية الهدية (اختياري، حسب وقت جهازك)</label>
               <input id="giftExpiresAt" type="datetime-local" step="1">
-              <button type="submit" class="account-refresh">إنشاء رمز عشوائي — يُعرض مرة واحدة</button>
+              <button type="submit" class="account-refresh" data-i18n="account.createGift">إنشاء رمز عشوائي — يُعرض مرة واحدة</button>
             </form>
             <output id="issuedGiftCode" dir="ltr" style="overflow-wrap:anywhere;user-select:all"></output>
             <div id="centralGiftPolicies"></div>
-            <h4>طلبات اعتماد المالك</h4>
-            <p>اعتماد المالك متوقف حتى تتوفر آلية تحقق مستقلة وآمنة من هوية صاحب الحساب؛ تسجيل الطلب لا يمنح ترخيصاً.</p>
+            <h4 data-i18n="account.ownerRequests">طلبات اعتماد المالك</h4>
+            <p data-i18n="account.ownerRequestsNote">اعتماد المالك متوقف حتى تتوفر آلية تحقق مستقلة وآمنة من هوية صاحب الحساب؛ تسجيل الطلب لا يمنح ترخيصاً.</p>
             <div id="centralOwnerRequests"></div>
           </section>
           <p id="centralLicenseStatus" role="status" aria-live="polite"></p>
         </section>
         <section class="account-orders">
-          <h2>مشترياتي وروابط الدفع</h2>
+          <h2 data-i18n="account.myPurchases">مشترياتي وروابط الدفع</h2>
           <div id="accountOrders" aria-live="polite"></div>
         </section>
-        <a class="account-admin-link" id="accountAdminLink" href="admin.html" hidden>لوحة إحصاءات صَرح</a>
+        <a class="account-admin-link" id="accountAdminLink" href="admin.html" hidden data-i18n="account.adminDashboard">لوحة إحصاءات صَرح</a>
       </section>
       <p class="account-status" id="accountStatus" role="status" aria-live="polite"></p>
     </section>
@@ -566,7 +573,7 @@
   function mount(host, input, methodBtn){
     if (!host || !input) return null;
     var open = false;
-    host.innerHTML = '';
+    host.textContent = '';
     var btn = document.createElement('button');
     btn.type='button'; btn.className='phone-country-select'; btn.setAttribute('aria-haspopup','listbox'); btn.setAttribute('aria-expanded','false');
     var panel = document.createElement('div'); panel.className='phone-country-panel'; panel.hidden=true;
@@ -577,7 +584,7 @@
       return !host.hidden && !!methodBtn && methodBtn.getAttribute('aria-pressed') === 'true';
     }
     function renderBtn(){
-      btn.innerHTML = '';
+      btn.textContent = '';
       var f=document.createElement('span'); f.className='flag'; f.textContent=selected[0];
       var n=document.createElement('span'); n.className='name'; n.textContent = lang==='en'?selected[1]:selected[2];
       var d=document.createElement('span'); d.className='dial'; d.textContent='+'+selected[3];
@@ -638,7 +645,7 @@
       input.placeholder = '+'+selected[3]+'…';
     }
     function renderList(q){
-      list.innerHTML='';
+      list.textContent='';
       var needle=norm(q||'');
       var items = COUNTRIES.filter(function(c){
         if(!needle) return true;
@@ -648,7 +655,10 @@
       items.forEach(function(c){
         var li=document.createElement('li'); li.setAttribute('role','option'); li.tabIndex=0;
         if(c[0]===selected[0]) li.setAttribute('aria-selected','true');
-        li.innerHTML='<span class="flag">'+c[0]+'</span><span class="country-name">'+(lang==='en'?c[1]:c[2])+'</span><span class="dial">+'+c[3]+'</span>';
+        var flagSpan=document.createElement('span'); flagSpan.className='flag'; flagSpan.textContent=c[0];
+        var nameSpan=document.createElement('span'); nameSpan.className='country-name'; nameSpan.textContent=lang==='en'?c[1]:c[2];
+        var dialSpan=document.createElement('span'); dialSpan.className='dial'; dialSpan.textContent='+'+c[3];
+        li.appendChild(flagSpan); li.appendChild(nameSpan); li.appendChild(dialSpan);
         function choose(){
           var prevDial = selected[3];
           selected=c;
