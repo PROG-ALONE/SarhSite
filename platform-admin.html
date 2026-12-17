@@ -37,7 +37,25 @@
     .list{display:grid;gap:10px}
     .card{padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}
     .card strong{color:var(--navy)}
-  </style>
+  
+/* SARH admin visual system refresh */
+:root{--navy:#263c79;--dark:#101a3c;--gold:#22c8c6;--line:#dce3f2}
+body{background:radial-gradient(900px 540px at 8% 0%,rgba(89,107,250,.12),transparent 65%),radial-gradient(760px 520px at 100% 90%,rgba(32,191,196,.1),transparent 65%),#f4f6fb}
+header:not(.review header){box-shadow:0 18px 42px rgba(16,26,60,.16);border:1px solid rgba(255,255,255,.12)}
+.panel,.stat,.card,.review,.refund{border-radius:18px;box-shadow:0 8px 26px rgba(20,35,75,.045);border-color:#e2e7f2}
+.panel{padding:clamp(16px,3vw,26px)}
+.stat{transition:transform .2s,border-color .2s}.stat:hover{transform:translateY(-2px);border-color:#aab8f2}
+.stat strong{background:linear-gradient(110deg,#4c60d8,#159eaa);background-clip:text;color:transparent}
+button{border:0;border-radius:12px;background:linear-gradient(110deg,#5368eb,#7160d7 58%,#159fa7);box-shadow:0 7px 18px rgba(83,104,235,.16);transition:transform .18s,filter .18s}
+button:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.05)}
+button.secondary{border:1px solid #dce3f2;background:#fff;color:#263c79;box-shadow:none}
+input,textarea,select{border-radius:11px;border-color:#dce3f2;min-height:42px}
+input:focus,textarea:focus,select:focus{outline:3px solid rgba(83,104,235,.13);border-color:#7587ed}
+.tabs{gap:9px}.tab{border-radius:12px;transition:all .2s}.tab.active{background:linear-gradient(110deg,#5368eb,#159fa7);box-shadow:0 7px 18px rgba(83,104,235,.16)}
+#status{padding:10px 13px;border-radius:12px;background:#fff;border:1px solid #e2e7f2}
+@media(max-width:600px){body{padding:12px}header:not(.review header){padding:16px}.panel{padding:14px}table{font-size:13px}}
+
+</style>
 </head>
 <body>
   <main>
